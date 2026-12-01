@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Django
+db.sqlite3
+/media/
+/staticfiles/
+
+# Secretos
+.env
+.env.*
+
+# Datos de clientes: nunca al repo (es público)
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+
+# Editor / sistema
+.vscode/
+.DS_Store
+Thumbs.db
