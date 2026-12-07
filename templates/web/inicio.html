@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+    <div>
+      <h1>Hola, {{ user.get_short_name }}</h1>
+      <p class="muted" style="margin:0">{{ user.email }} · {{ user.rol_visible }}</p>
+    </div>
+    <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="btn" type="submit">Salir</button></form>
+  </div>
+  <h2 style="font-size:15px;margin:24px 0 8px">Obras que puedes ver</h2>
+  {% if obras %}
+    <table><thead><tr><th>Código</th><th>Obra</th><th>Empresa</th><th>Sistema</th></tr></thead><tbody>
+    {% for o in obras %}<tr><td>{{ o.codigo }}</td><td>{{ o.nombre }}</td><td>{{ o.empresa }}</td><td>{{ o.sistema_origen }}</td></tr>{% endfor %}
+    </tbody></table>
+  {% else %}
+    <p class="muted">No tienes obras asignadas. Pide acceso a Novus.</p>
+  {% endif %}
+  <p class="muted" style="margin-top:24px;font-size:12px">Pantalla provisoria para probar el login y los permisos.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}CCG Novus{% endblock %}</title>
+  <style>
+    /* Estilo provisorio: el diseño definitivo (como Hugin) llega en el paso 6 */
+    :root { --fg:#1d2433; --muted:#667085; --line:#e4e7ec; --bg:#f6f7f9; --card:#fff; --acc:#1f4e79; --bad:#b42318; }
+    * { box-sizing: border-box; }
+    body { margin:0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--fg); background:var(--bg); }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 32px 16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:24px; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .muted { color: var(--muted); }
+    .btn { display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:8px; border:1px solid var(--line);
+           background:#fff; color:var(--fg); font:inherit; cursor:pointer; text-decoration:none; }
+    .btn.p { background:var(--acc); border-color:var(--acc); color:#fff; }
+    .err { background:#fef3f2; border:1px solid #fecdca; color:var(--bad); padding:10px 12px; border-radius:8px; margin:12px 0; }
+    input[type=email], input[type=password], input[type=text] { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+    label { display:block; margin:10px 0 4px; font-weight:600; font-size:13px; }
+    table { width:100%; border-collapse:collapse; } td, th { text-align:left; padding:8px; border-bottom:1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <div class="wrap">{% block contenido %}{% endblock %}</div>
+</body>
+</html>

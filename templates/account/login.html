@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load socialaccount %}
+{% block titulo %}Entrar · CCG Novus{% endblock %}
+{% block contenido %}
+<div class="card" style="max-width:420px;margin:60px auto">
+  <h1>CCG Novus</h1>
+  <p class="muted">Control de costos de obra</p>
+
+  {% if request.GET.error == 'sin_cuenta' %}
+    <div class="err">Tu cuenta no está registrada en la plataforma. Pide acceso a Novus.</div>
+  {% elif request.GET.error == 'inactivo' %}
+    <div class="err">Tu usuario está desactivado. Contacta a Novus.</div>
+  {% endif %}
+
+  {% if google_configurado %}
+    <form method="post" action="{% provider_login_url 'google' %}">
+      {% csrf_token %}
+      {% if redirect_field_value %}<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">{% endif %}
+      <button class="btn p" type="submit" style="width:100%;justify-content:center;margin-top:12px">Entrar con Google</button>
+    </form>
+  {% else %}
+    <p class="muted" style="margin-top:12px">El ingreso con Google aún no está configurado (faltan GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET).</p>
+  {% endif %}
+
+  {% if login_con_contrasena %}
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <p class="muted" style="margin:0">Ingreso con contraseña (solo desarrollo local)</p>
+    <form method="post" action="{% url 'account_login' %}">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="err">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      <label for="id_login">Email</label>
+      <input type="email" name="login" id="id_login" value="{{ form.login.value|default:'' }}" required>
+      <label for="id_password">Contraseña</label>
+      <input type="password" name="password" id="id_password" required>
+      {% if redirect_field_value %}<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">{% endif %}
+      <button class="btn" type="submit" style="margin-top:14px">Entrar</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
