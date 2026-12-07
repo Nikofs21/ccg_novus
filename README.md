@@ -1,6 +1,6 @@
 # CCG Novus
 
-Plataforma web de control de costos de obra (CCG) de Novus. Reemplaza el envío del Excel CCG a los clientes: se importa una **carga** generada desde el CCG, la web calcula los indicadores por cuenta (presupuesto, comprometido, gastado, ganado, proyección, resultado, etc.), Novus edita las proyecciones con historial y se puede exportar en el mismo formato de carga.
+Plataforma web de control de costos de obra (CCG) de Novus. Reemplaza el envío del Excel CCG a los clientes: se importa una **carga** generada desde el CCG, la web calcula los indicadores por cuenta (presupuesto, comprometido, gastado, ganado, proyección, resultado, etc.), la obra edita sus proyecciones por cuenta (con historial) y Novus puede exportar en el mismo formato de carga.
 
 - Stack: Django 5.2 · HTMX · PostgreSQL (Railway) / SQLite (local).
 - Formato de importación/exportación: [`docs/formato-carga-v1.md`](docs/formato-carga-v1.md).

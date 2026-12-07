@@ -3,7 +3,10 @@
 Registro de decisiones tomadas al analizar los CCG reales. Si una decisión cambia, se actualiza aquí con fecha.
 
 ## Producto
-- La web reemplaza el envío del Excel CCG a los clientes. Novus (admin) edita las proyecciones; cada cambio queda en historial.
+- La web reemplaza el envío del Excel CCG a los clientes; la obra solo ve la web. Solo Novus exporta, y solo valores (se protege la lógica de cálculo y los registros).
+- **Proyecciones:** las decide y edita principalmente la **obra** (administrador de obra), por líneas como la "hojita" de proyección de cada cuenta del CCG (cantidad × precio, total en vivo). Novus también puede editar (ajustes menores, o en pantalla compartida durante la reunión). Cada cambio queda en historial (valor anterior, quién, cuándo, motivo opcional). Solo Novus cierra un período.
+- **Permisos por rol**, como en Hugin: cada usuario del cliente puede mirar, comentar o editar según su rol, y ve solo sus obras. Novus (Nico, Danilo y futuros colaboradores) tiene siempre todos los permisos. Solo Novus crea empresas, obras y usuarios.
+- **Cargas:** cada carga se guarda completa (foto por carga) y entra como **borrador**; Novus la revisa contra el CCG y la publica, recién ahí la ve el cliente.
 - La carga a la web se genera **desde el CCG ya actualizado**, no desde la HT: la codificación de cuentas Novus y los gastos manuales (LR, caja chica, contabilidad, provisiones) solo existen en el CCG.
 - La web exporta en el mismo formato de carga (`docs/formato-carga-v1.md`).
 - Validaciones de la carga en tres niveles: **bloquea** (no se carga), **aviso** (se carga y se muestra), **info**. Lo "muy fuera de lugar" no debe entrar a la web.

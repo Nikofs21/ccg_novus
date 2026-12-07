@@ -53,7 +53,12 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # apps del proyecto
+    'acceso',
+    'obras',
 ]
+
+AUTH_USER_MODEL = 'acceso.Usuario'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
