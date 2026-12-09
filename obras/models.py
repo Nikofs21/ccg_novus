@@ -32,6 +32,10 @@ class Obra(models.Model):
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.ACTIVA)
     fecha_inicio = models.DateField(null=True, blank=True)
     fecha_termino_contractual = models.DateField(null=True, blank=True)
+    fecha_termino_estimada = models.DateField(
+        null=True, blank=True,
+        help_text='Término aproximado vigente (Novus lo actualiza si la obra se atrasa). Define los meses que se muestran; '
+                  'la obra puede pasarse de esta fecha sin que se bloquee nada.')
     creado_en = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     # apps del proyecto
     'acceso',
     'obras',
+    'cargas',
     'web',
 ]
 
@@ -196,6 +197,13 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+# ── Cargas ───────────────────────────────────────────────────────────────────────────────
+# Si cambia más de este % de los gastos ya publicados (o más de esta cantidad), la carga se bloquea: parece una base distinta.
+CARGA_UMBRAL_CAMBIOS_PCT = float(os.environ.get('CARGA_UMBRAL_CAMBIOS_PCT', 2))
+CARGA_UMBRAL_CAMBIOS_MAX = int(os.environ.get('CARGA_UMBRAL_CAMBIOS_MAX', 100))
+# Carpeta con cargas reales para los tests (fuera del repo: son datos de clientes). Sin ella, esos tests se saltan.
+CARGAS_PRUEBA_DIR = os.environ.get('CARGAS_PRUEBA_DIR', '')
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

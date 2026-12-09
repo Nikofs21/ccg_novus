@@ -12,6 +12,20 @@ Registro de decisiones tomadas al analizar los CCG reales. Si una decisión camb
 - Validaciones de la carga en tres niveles: **bloquea** (no se carga), **aviso** (se carga y se muestra), **info**. Lo "muy fuera de lugar" no debe entrar a la web.
 - Se estandariza el CCG (para obras y empresas nuevas y control interno). Formato estándar: hojas CCG, PARAMETROS, BASE, ADIC, GASTOS, ROC, SUB, INV, EP OBRA, LR, AJUSTES.
 
+## Cargas a la web (acordado 07-12-2026)
+- Estados: borrador → publicada → reemplazada; **anulada** cuando Novus anula la publicada (con motivo): la anterior vuelve a quedar publicada.
+- **Fecha de corte igual o anterior a la publicada: bloquea** (evita cargar sobre una base desactualizada). La única forma de volver a subir una fecha es anular primero la publicada.
+- **Gastos contra la carga publicada**, por correlativo:
+  - Falta un correlativo publicado → la carga queda en borrador pendiente; Novus confirma con motivo que se eliminó a propósito (queda registrado) y recién ahí se puede publicar.
+  - Cambió el contenido → aviso, y cada campo cambiado queda registrado (para mostrar en pantalla qué cambió y en qué carga).
+  - Cambios **solo de cuenta**: aviso y **pendientes de revisión** por Novus; no cuentan para el umbral.
+  - Más del **2%** de los gastos en común o más de **100** con cambios de contenido → **bloquea** ("parece una base distinta"). Configurable (`CARGA_UMBRAL_CAMBIOS_PCT`, `CARGA_UMBRAL_CAMBIOS_MAX`). Medido en cargas consecutivas reales: 371 = 0,13%, 374 = 0,3% sin contar cambios de cuenta.
+- El catálogo de cuentas se actualiza **al publicar** (un borrador descartado no deja rastro).
+- **No se guarda el archivo original**, solo los datos: Novus tiene los archivos respaldados.
+- Obras terminadas: a futuro, al cargar el CCG de cierre de obra se podrán borrar las cargas anteriores (el último CCG trae todo el historial de gastos); los cierres de período se conservan.
+- Código de obra LN: `B200` (no "B-200" ni "200"). El generador lo escribe así.
+- **Meses de holgura** (columnas de meses futuros en el CCG, todas las obras): el mes cerrado es el último mes con gastos. La web guarda una fecha de término estimada por obra para saber qué meses mostrar; una obra atrasada se sigue cargando sin problema.
+
 ## Identificadores
 - **Gastos:** la clave es el correlativo (`corr`). Debe ser estable entre cargas; si un correlativo se reutiliza con contenido distinto, la carga se **bloquea**. Correlativo vacío también bloquea.
 - **Partidas de presupuesto abiertas** (correlativo repetido en BASE): la primera conserva el número (315) y las siguientes van 315.1, 315.2…

@@ -39,20 +39,21 @@ Base: prototipo aprobado con Danilo (resumen, cuentas de costo, ficha de cuenta 
 ## 3. Obras
 
 - **Empresa**: nombre, código, activa.
-- **Obra**: empresa, código (371), nombre, sistema_origen (iConstruye/SAP), estado, fecha inicio/término contractual.
+- **Obra**: empresa, código (371, B200), nombre, sistema_origen (iConstruye/SAP), estado, fecha inicio/término contractual y **término estimado** (lo actualiza Novus si la obra se atrasa; define los meses que se muestran, sin bloquear nada si se pasa).
 - **Cuenta**: obra, cc, nombre, familia, orden (fila del CCG, para exportar en el mismo orden), activa. Es el catálogo estable al que se cuelgan proyecciones, comentarios y cierres. Cada carga lo actualiza: agrega cuentas nuevas, actualiza nombres y avisa si una cuenta con proyección deja de venir.
 
 ## 4. Cargas (foto completa por carga)
 
-- **Carga**: obra, fecha_corte, mes_cerrado, primer_mes, version_formato, archivo original, estado (**borrador → publicada → reemplazada**), subida_por/en, publicada_por/en, y los parámetros de `obra` del formato (UF de contrato, UF total por partes, UF por facturar, método de reajuste y sus parámetros, uf_ponderada_ccg para control).
+- **Carga**: obra, fecha_corte, mes_cerrado, primer_mes, version_formato, nombre del archivo (el archivo no se guarda), estado (**borrador → publicada → reemplazada**, o **anulada**), carga contra la que se comparó, pendiente de confirmar eliminaciones, subida/publicada/anulada por y en, y los parámetros de `obra` del formato (UF de contrato, UF total por partes, UF por facturar, método de reajuste y sus parámetros, uf_ponderada_ccg para control).
 - Detalle, una tabla por hoja del formato v1, todas con `carga` (FK) y `cc` (texto, con índice carga+cc):
-  PartidaPresupuesto · AvancePartida · EpObra · Adicional · Gasto · LineaOC · LineaSC · Inventario · Ajuste · Validacion.
+  CuentaCarga · PartidaPresupuesto · AvancePartida · EpObra · Adicional · Gasto · LineaOC · LineaSC · Inventario · Ajuste · Validacion (de la web y del generador).
+- **CambioGasto** (correlativo, campo, antes, después; los cambios solo de cuenta quedan pendientes de revisión) y **EliminacionGasto** (gasto publicado que ya no viene, con la confirmación de Novus). Reglas en `docs/decisiones.md` → Cargas a la web.
 - Solo una carga **publicada** por obra a la vez; al publicar una nueva, la anterior queda **reemplazada** (sigue consultable y exportable).
 - El cliente ve siempre la última publicada. Novus puede ver un borrador antes de publicarlo.
 
 ### Flujo de carga (solo Novus)
-1. Subir el .xlsx de carga.
-2. Leer y validar: lo que **bloquea** impide seguir; avisos e info se muestran.
+1. Subir el .xlsx de carga (mientras no exista la pantalla: comando `importar_carga`).
+2. Leer y validar (`cargas/importador.py`): lo que **bloquea** impide seguir; avisos e info se muestran; si faltan gastos publicados, queda pendiente de confirmación.
 3. Vista previa contra la carga publicada: gastos nuevos/cambiados/eliminados, OC y SC nuevas o cerradas, cuentas nuevas, totales por indicador; y comparación de la proyección del CCG con la de la web (solo aviso, la web manda).
 4. Confirmar → **borrador**: Novus revisa los indicadores contra el CCG.
 5. Publicar → el cliente la ve.
