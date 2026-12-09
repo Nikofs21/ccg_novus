@@ -161,8 +161,11 @@ class CargasRealesTest(TestCase):
                     res = importar(archivos[1], obra, self.novus)
                     self.assertFalse(res.bloqueada, res.de_nivel('bloquea'))
                     self.assertFalse(res.carga.pendiente_confirmar_eliminaciones, res.de_nivel('confirmar'))
-                    print(f'\n  {os.path.basename(vig)}: {res.carga.cambios_gasto.values("corr").distinct().count()} gastos cambiados '
-                          f'respecto de {os.path.basename(ant)}')
+                    cambios = res.carga.cambios_gasto
+                    solo_cuenta = cambios.filter(pendiente_revision=True).values('corr').distinct().count()
+                    contenido = cambios.filter(pendiente_revision=False).values('corr').distinct().count()
+                    print(f'\n  {os.path.basename(vig)} respecto de {os.path.basename(ant)}: {contenido} gastos con cambio de contenido, '
+                          f'{solo_cuenta} solo de cuenta (pendientes de revisión)')
                     servicios.publicar(res.carga, self.novus)
                     self.assertTrue(importar(archivos[0], obra, self.novus).bloqueada)
                     self.assertEqual(Carga.objects.filter(obra=obra, estado='publicada').count(), 1)

@@ -35,7 +35,8 @@ Registro de decisiones tomadas al analizar los CCG reales. Si una decisión camb
 ## Cálculo
 - Ejecutado = Σ gastos. Comprometido = ejecutado + saldo SC + OC por recibir. GASTADO = gastos hasta el mes cerrado − stock.
 - Reajuste con UF ponderada (FACT!H4), no la UF del último EP. Métodos: proporcional, UF por partida, factor (LN).
-- **7000 "Utilidad" (LN):** marcador de utilidad del APU; en la web es un valor fijo, no una cuenta de costo.
+- **7000 "Utilidad" (LN):** marcador de utilidad del APU, no es cuenta de costo. Su resultado es **0** (igual que en el CCG) y la utilidad se muestra aparte; así el resultado de la obra coincide con el Excel. Si el resultado de la obra es negativo, la obra se está "comiendo" la utilidad de estudio. Se reconoce por el nombre "Utilidad"; es la única cuenta así (BEFCO no informa la utilidad a las obras). (09-12-2026)
+- **Gastos con período sin columna de mes en el CCG** (ej. una fecha mal tipeada, anterior al primer mes): el CCG no los suma y la web sí; la carga lo informa con un aviso.
 - **Estado de líneas:** "Cerrada" y "Cancelada" (SAP) = nada por recibir (0), igual que iConstruye.
 - **Subcontrato cerrado o estado R:** saldo 0.
 - **Inventario:** uno por carga (cierre del mes anterior; en BEFCO se carga en la primera reunión del mes, en LN siempre). La cuenta de cada código sale de la OC más reciente; que un código tenga varias cuentas en el tiempo es correcto.

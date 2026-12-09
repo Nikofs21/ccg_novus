@@ -1,0 +1,66 @@
+"""Fórmulas del cálculo con datos chicos armados a mano. El cuadre contra CCG reales está en tests_cuadre.py."""
+import datetime as dt
+
+from django.test import SimpleTestCase
+
+from .motor import calcular_datos
+
+D = dt.date
+
+
+def datos(**hojas):
+    base = dict(obra=[dict(mes_cerrado=D(2026, 10, 1), reajuste_metodo='sin reajuste')], cuentas=[], presupuesto=[], adicionales=[],
+                gastos=[], oc_lineas=[], sc_lineas=[], inventario=[], ep_obra=[], ajustes=[])
+    if 'obra' in hojas:
+        base['obra'][0].update(hojas.pop('obra'))
+    base.update(hojas)
+    return base
+
+
+class FormulasTest(SimpleTestCase):
+    def test_ejecutado_comprometido_gastado_y_dinero_para_comprar(self):
+        S, gasto_mes, _ = calcular_datos(datos(
+            gastos=[dict(cc='A', monto=100, periodo=D(2026, 9, 1)), dict(cc='A', monto=50, periodo=D(2026, 11, 1))],
+            sc_lineas=[dict(cc='A', saldo_pesos=30)], oc_lineas=[dict(cc='A', monto_por_recibir=20)],
+            inventario=[dict(cc='A', stock_valorizado=10)]), {'A': 300})
+        a = S['A']
+        self.assertEqual(a['ejecutado'], 150)
+        self.assertEqual(a['comprometido'], 200)       # 150 + 30 + 20
+        self.assertEqual(a['gastado'], 90)             # solo hasta el mes cerrado (100) − stock (10)
+        self.assertEqual(a['dinero_para_comprar'], 100)
+        self.assertEqual(gasto_mes[('A', D(2026, 11, 1))], 50)
+
+    def test_resultado_y_cuenta_de_utilidad(self):
+        S, _, info = calcular_datos(datos(
+            cuentas=[dict(cc='3010', nombre='Hormigón'), dict(cc='7000', nombre='Utilidad')],
+            presupuesto=[dict(cc='3010', presupuesto=1000), dict(cc='7000', presupuesto=400)]), {'3010': 1100})
+        self.assertEqual(S['3010']['resultado'], -100)
+        self.assertEqual(S['7000']['resultado'], 0)
+        self.assertEqual(info['utilidad'], {'7000'})
+
+    def test_stock_fijo_manda_sobre_inventario(self):
+        S, _, _ = calcular_datos(datos(inventario=[dict(cc='A', stock_valorizado=500)],
+                                       ajustes=[dict(cc='A', campo='stock_fijo', monto=0, periodo=None)]))
+        self.assertEqual(S['A']['stock'], 0)
+
+    def test_ajustes_de_gasto_y_de_campo(self):
+        S, _, _ = calcular_datos(datos(ajustes=[dict(cc='A', campo='gasto', monto=70, periodo=D(2026, 8, 1)),
+                                                dict(cc='A', campo='oc_x_recibir', monto=5, periodo=None)]))
+        self.assertEqual((S['A']['ejecutado'], S['A']['gastado'], S['A']['oc_x_recibir']), (70, 70, 5))
+
+    def test_reajuste_proporcional_con_uf_ponderada(self):
+        obra = dict(reajuste_metodo='proporcional', uf_base_reajuste=38000, contrato_uf=100, uf_por_facturar=40000)
+        ep = [dict(neto_uf=50, neto_pesos=50 * 39000)]  # facturado 50 UF a 39.000; quedan 50 UF a 40.000
+        S, _, info = calcular_datos(datos(obra=obra, ep_obra=ep, presupuesto=[dict(cc='A', presupuesto=0, presupuesto_uf=10)]))
+        self.assertAlmostEqual(info['uf_ponderada'], 39500)
+        self.assertAlmostEqual(S['A']['reajuste'], 10 * (39500 - 38000))
+
+    def test_reajuste_por_factor(self):
+        S, _, _ = calcular_datos(datos(obra=dict(reajuste_metodo='factor', reajuste_factor=0.05),
+                                       presupuesto=[dict(cc='A', presupuesto=1000)]))
+        self.assertAlmostEqual(S['A']['reajuste'], 50)
+
+    def test_adicional_en_uf_usa_uf_ponderada(self):
+        obra = dict(contrato_uf=100, uf_por_facturar=40000)
+        S, _, _ = calcular_datos(datos(obra=obra, adicionales=[dict(cc='A', monto_pesos=None, monto_uf=2, ganado=0)]))
+        self.assertAlmostEqual(S['A']['adicionales'], 80000)

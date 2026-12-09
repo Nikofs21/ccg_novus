@@ -83,7 +83,7 @@ La **carga inicial** (una vez por obra) además trae `proyecciones_historicas` y
 
 - `calculo.calcular(carga, proyecciones)` → indicadores por cuenta y totales de obra. Es el `calculo.py` validado (SF y Lira: diferencia 0 en los 13 indicadores).
 - Se calcula en vivo (son sumas sobre una carga; rápido) y se guarda en `CierreCuenta` al cerrar.
-- **Test obligatorio**: importar las cargas reales de SF y Lira (fuera del repo) y comparar contra los valores del CCG. Si un cambio rompe el cuadre, el test falla.
+- **Test obligatorio** (`calculo/tests_cuadre.py`): importa cada carga real de `CARGAS_PRUEBA_DIR` (fuera del repo) y compara cuenta por cuenta los 13 indicadores y la UF ponderada contra los valores de la hoja CCG. Esos valores los genera `validar_carga.py` (scripts de Novus) en `referencias/`, así la lectura del CCG vive en un solo lugar. Si un cambio rompe el cuadre, el test falla.
 
 ## 7. Exportación (solo Novus)
 
