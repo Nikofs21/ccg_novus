@@ -11,6 +11,7 @@ db.sqlite3
 # Secretos
 .env
 .env.*
+!.env.example
 
 # Datos de clientes: nunca al repo (es público)
 *.xlsx
