@@ -14,7 +14,7 @@ import unittest
 
 import openpyxl
 from django.conf import settings
-from django.test import TestCase
+from django.test import TestCase, tag
 
 from acceso.models import Usuario
 from cargas import tests_reales as tr
@@ -51,6 +51,7 @@ def casos():
     return out
 
 
+@tag('reales')  # lentos (leen los Excel reales): python manage.py test --exclude-tag=reales para omitirlos
 @unittest.skipUnless(DIR and os.path.isdir(DIR), 'CARGAS_PRUEBA_DIR no definida: se omite el cuadre contra CCG reales')
 class CuadreContraCCGTest(TestCase):
     @classmethod

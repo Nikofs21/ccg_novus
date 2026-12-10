@@ -77,7 +77,8 @@ La **carga inicial** (una vez por obra) además trae `proyecciones_historicas` y
 - No bloquea nada: después del cierre se sigue proyectando y los cambios cuentan para el próximo. El cierre es la "versión del Excel de esa fecha": se puede abrir y exportar tal cual.
 
 ### Comentarios
-- **Comentario**: obra, cuenta, autor (Novus), fecha, texto. Lista con fecha por cuenta (como un acta que crece, no una nota que se sobrescribe); los ven todos los usuarios de la obra; solo Novus escribe o edita.
+- **Comentario**: obra, cuenta, autor (Novus), fecha, texto. Lista con fecha por cuenta (como un acta que crece, no una nota que se sobrescribe); los ven todos los usuarios de la obra; solo Novus escribe, edita o borra. **VersionComentario** guarda el texto anterior de cada edición; borrar solo oculta.
+- Cierres históricos (de la carga inicial) y anulación de cierres: ver `docs/decisiones.md` → Proyecciones, cierres y comentarios. Código en `proyecciones/servicios.py` y `proyecciones/carga_inicial.py`.
 
 ## 6. Cálculo
 

@@ -26,6 +26,13 @@ Registro de decisiones tomadas al analizar los CCG reales. Si una decisión camb
 - Código de obra LN: `B200` (no "B-200" ni "200"). El generador lo escribe así.
 - **Meses de holgura** (columnas de meses futuros en el CCG, todas las obras): el mes cerrado es el último mes con gastos. La web guarda una fecha de término estimada por obra para saber qué meses mostrar; una obra atrasada se sigue cargando sin problema.
 
+## Proyecciones, cierres y comentarios (acordado 09-12-2026)
+- El objetivo es que la obra deje el Excel: **desde la carga inicial, la proyección vive solo en la web**. El Excel queda solo para traspasar los datos nuevos (gastos, OC, SC, inventario) hasta que exista una conexión directa con SAP / iConstruye. Las cargas siguientes no tocan la proyección; la vista previa solo avisa si el CCG difiere.
+- Toda cuenta tiene **monto directo** y puede tener su **hojita** (líneas cantidad × precio). Con líneas, la proyección es la suma de las líneas; sin líneas, el monto directo.
+- **Carga inicial** (una vez por obra existente, después de su primera carga publicada; como el traspaso de App Script a Hugin): solo las hojitas del CCG entran como líneas; el valor solo y la suma escrita en la celda (`=a+b`, sin descripción: no es detalle) entran como monto directo, con la fórmula anotada en el historial. En LN no hay hojitas: todo entra como monto directo. Bloquea si el detalle no suma la proyección vigente o si trae cuentas que no existen. Cada mes anterior de proyección del CCG queda como **cierre histórico** (solo proyecciones). Obras nuevas: sin carga inicial, todo nace en la web.
+- **Cierre:** uno por obra y mes; guarda los 13 indicadores y las líneas de cada cuenta. Se puede anular (Novus, con motivo) y volver a cerrar; nunca se sobrescribe.
+- **Comentarios:** solo Novus. Editar guarda la versión anterior; borrar lo oculta. El historial queda a mano, no visible por defecto.
+
 ## Identificadores
 - **Gastos:** la clave es el correlativo (`corr`). Debe ser estable entre cargas; si un correlativo se reutiliza con contenido distinto, la carga se **bloquea**. Correlativo vacío también bloquea.
 - **Partidas de presupuesto abiertas** (correlativo repetido en BASE): la primera conserva el número (315) y las siguientes van 315.1, 315.2…

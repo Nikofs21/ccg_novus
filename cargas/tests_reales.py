@@ -19,7 +19,7 @@ import unittest
 
 import openpyxl
 from django.conf import settings
-from django.test import TestCase
+from django.test import TestCase, tag
 
 from acceso.models import Usuario
 from obras.models import Empresa, Obra
@@ -82,6 +82,7 @@ def copia_corregida(ruta, problemas, carpeta):
     return salida
 
 
+@tag('reales')  # lentos (leen los Excel reales): python manage.py test --exclude-tag=reales para omitirlos
 @unittest.skipUnless(DIR and os.path.isdir(DIR), 'CARGAS_PRUEBA_DIR no definida: se omiten las pruebas con cargas reales')
 class CargasRealesTest(TestCase):
     @classmethod

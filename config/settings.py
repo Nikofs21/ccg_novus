@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     'acceso',
     'obras',
     'cargas',
+    'proyecciones',
     'web',
 ]
 

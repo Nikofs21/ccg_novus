@@ -6,6 +6,10 @@ from .models import CambioGasto, Carga, EliminacionGasto, Gasto, LineaOC, LineaS
 
 
 class SoloLectura:
+    def get_readonly_fields(self, request, obj=None):
+        # todo de solo lectura (incluye los campos automáticos, como fechas de creación, que el formulario no admite)
+        return self.fields or [f.name for f in self.model._meta.fields]
+
     def has_add_permission(self, request, obj=None):
         return False
 

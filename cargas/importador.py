@@ -284,6 +284,11 @@ def revisar_cuentas(det, obra, val):
     dejan = list(obra.cuentas.filter(activa=True).exclude(cc__in=codigos).values_list('cc', flat=True))
     if dejan and cuentas:
         val.append(('aviso', 'cuentas', f'{len(dejan)} cuentas de la obra no vienen en esta carga: {lista(dejan)}'))
+        from proyecciones.models import Proyeccion
+        con_proy = Proyeccion.objects.filter(cuenta__obra=obra, cuenta__cc__in=dejan).exclude(total=0).values_list('cuenta__cc', 'total')
+        if con_proy:
+            val.append(('aviso', 'cuentas', f'cuentas con proyección que no vienen en esta carga (la proyección se mantiene): '
+                                            f'{lista(f"{cc} {pesos(t)}" for cc, t in con_proy)}'))
 
 
 def revisar_gastos(gastos, datos, val):
