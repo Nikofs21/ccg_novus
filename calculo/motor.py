@@ -26,6 +26,11 @@ def es_utilidad(nombre):
     return str(nombre or '').strip().lower() == 'utilidad'
 
 
+def es_imprevistos(nombre):
+    """Cuenta "Imprevistos" (4092 en LN): reserva. Lo que no se ha usado suma al resultado final de la obra."""
+    return str(nombre or '').strip().lower() == 'imprevistos'
+
+
 def mes(d):
     """Primer día del mes (acepta date o datetime)."""
     return dt.date(d.year, d.month, 1) if d else None
@@ -129,6 +134,7 @@ class ResultadoCalculo:
     uf_total: float = 0
     mes_cerrado: dt.date | None = None
     utilidad: set = field(default_factory=set)  # cuentas de utilidad (resultado 0, se muestran aparte)
+    imprevistos: set = field(default_factory=set)  # cuentas de imprevistos (reserva)
 
     def valor(self, cc, campo):
         return self.cuentas.get(cc, {}).get(campo, 0)
@@ -150,6 +156,31 @@ class ResultadoCalculo:
     @property
     def utilidad_presupuesto(self):
         return self.total('presupuesto', self.utilidad)
+
+    # ---- resultado de la obra (hoja RESUMEN de LN; en BEFCO = suma de los resultados de las cuentas)
+    @property
+    def venta(self):
+        """Presupuesto + reajuste + adicionales de todas las cuentas, incluida la utilidad."""
+        return self.total('presupuesto') + self.total('reajuste') + self.total('adicionales')
+
+    @property
+    def proyeccion_total(self):
+        return self.total('proyeccion')
+
+    @property
+    def resultado_obra(self):
+        """Venta − proyección (fila "Resultado" del RESUMEN)."""
+        return self.venta - self.proyeccion_total
+
+    @property
+    def imprevistos_disponibles(self):
+        """Lo que queda de imprevistos: su proyección menos lo ya comprometido en la cuenta. Cubre las dos formas de
+        usarlos (traspasar proyección a otra cuenta, o cargar gastos/OC/SC directo a la cuenta de imprevistos)."""
+        return self.total('proyeccion', self.imprevistos) - self.total('comprometido', self.imprevistos)
+
+    def resultado_final(self, otros_conceptos=0):
+        """Resultado + imprevistos disponibles + otros conceptos de la obra (reajuste de contrato, estimaciones, etc.)."""
+        return self.resultado_obra + self.imprevistos_disponibles + otros_conceptos
 
 
 def datos_de_carga(carga):
@@ -179,4 +210,5 @@ def calcular(carga, proyecciones=None):
         gasto_mes=dict(gasto_mes),
         orden=[(d['cc'], d['nombre'], d['familia']) for d in datos['cuentas']],
         uf_ponderada=info['uf_ponderada'], uf_total=info['uf_total'], mes_cerrado=info['mes_cerrado'],
-        utilidad=info['utilidad'])
+        utilidad=info['utilidad'],
+        imprevistos={d['cc'] for d in datos['cuentas'] if es_imprevistos(d['nombre'])})

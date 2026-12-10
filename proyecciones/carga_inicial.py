@@ -6,6 +6,11 @@ Hojas (docs/formato-carga-v1.md → Archivo de carga inicial):
 - proyecciones_historicas: cc · periodo · proyeccion · vigente. La columna vigente es la proyección de hoy; cada mes
   anterior se guarda como un cierre histórico (solo proyecciones).
 - proyeccion_lineas: cc · origen · seccion · descripcion · unidad · cantidad · precio_unitario · total.
+- resumen_mensual (opcional, obras con hoja RESUMEN): periodo · orden · concepto · tipo · monto · formula (sin "="). Los meses
+  anteriores al vigente quedan en los cierres históricos; los "otros" conceptos del mes vigente pasan a ser los conceptos
+  del resultado de la obra en la web. Si el RESUMEN suma algo que la web calcula distinto (venta con proformas,
+  imprevistos con reajuste), se agrega un concepto "Diferencia …" para que el resultado final quede igual al Excel.
+- comentarios_obra (opcional): periodo · texto → comentarios de obra de cada mes.
   Solo las hojitas (hojas de la cuenta en el CCG) entran como líneas. El valor solo ("valor del CCG") y la suma escrita en la
   celda (=58174850+5000000, sin descripción: no es detalle) entran como monto directo; la fórmula queda en el historial.
 """
@@ -13,12 +18,14 @@ import collections
 
 from django.db import transaction
 
+from calculo import calcular
 from cargas.importador import Resultado, a_cuenta, a_fecha, a_numero, a_texto, leer_libro, lista, pesos
 from cargas.models import Carga
 
-from .models import CambioProyeccion, Cierre, CierreCuenta, Proyeccion
-from .servicios import guardar_proyeccion
+from .models import CambioProyeccion, Cierre, CierreCuenta, Comentario, Proyeccion
+from .servicios import guardar_concepto, guardar_proyeccion, vigentes
 
+TOL_RESUMEN = 1000.0  # diferencias de redondeo del RESUMEN (montos de miles de millones)
 ORIGEN_VALOR, ORIGEN_SUMA = 'valor del CCG', 'suma escrita en CCG'  # entran como monto directo
 TOL = 1.0
 
@@ -54,11 +61,13 @@ def importar_carga_inicial(archivo, obra, usuario):
         return Resultado(None, val + [('bloquea', '', f'no se pudo leer el archivo como Excel (.xlsx): {e}')])
     historicas = _filas(hojas, 'proyecciones_historicas', val, ('cc', 'periodo', 'proyeccion', 'vigente'))
     lineas = _filas(hojas, 'proyeccion_lineas', val, ('cc', 'origen', 'cantidad', 'precio_unitario', 'total'))
+    resumen = _filas(hojas, 'resumen_mensual', [], ('periodo', 'concepto', 'tipo', 'monto')) if 'resumen_mensual' in hojas else []
+    comentarios = _filas(hojas, 'comentarios_obra', [], ('periodo', 'texto')) if 'comentarios_obra' in hojas else []
     if any(v[0] == 'bloquea' for v in val):
         return Resultado(None, val)
 
     cuentas = {c.cc: c for c in obra.cuentas.all()}
-    vigente, por_mes, malos = collections.defaultdict(float), collections.defaultdict(dict), []
+    vigente, por_mes, malos, mes_vigente = collections.defaultdict(float), collections.defaultdict(dict), [], None
     for i, d in enumerate(historicas, start=2):
         try:
             cc, periodo, monto = a_cuenta(d['cc']), a_fecha(d['periodo']), a_numero(d['proyeccion']) or 0
@@ -67,6 +76,7 @@ def importar_carga_inicial(archivo, obra, usuario):
             continue
         if a_texto(d['vigente']).lower() in ('sí', 'si'):
             vigente[cc] += monto
+            mes_vigente = periodo.replace(day=1) if periodo else mes_vigente
         elif periodo:
             por_mes[periodo.replace(day=1)][cc] = por_mes[periodo.replace(day=1)].get(cc, 0) + monto
     detalle, directo, sumas = collections.defaultdict(list), collections.defaultdict(float), collections.defaultdict(list)
@@ -98,6 +108,15 @@ def importar_carga_inicial(archivo, obra, usuario):
     mixtas = sorted(cc for cc in directo if cc in detalle)
     if mixtas:
         val.append(('bloquea', 'proyeccion_lineas', f'cuentas con monto directo y líneas a la vez: {lista(mixtas)}'))
+    res_mes = collections.defaultdict(list)
+    for i, d in enumerate(resumen, start=2):
+        try:
+            res_mes[a_fecha(d['periodo']).replace(day=1)].append(dict(concepto=a_texto(d['concepto']), tipo=a_texto(d['tipo']),
+                                                                       monto=a_numero(d['monto']) or 0, formula=_con_igual(a_texto(d.get('formula')))))
+        except (ValueError, AttributeError):
+            malos.append(f'resumen {i}')
+    if malos:
+        val.append(('bloquea', '', f'valores que no son número o fecha en las filas {lista(malos)}'))
     if any(v[0] == 'bloquea' for v in val):
         return Resultado(None, val)
 
@@ -108,10 +127,67 @@ def importar_carga_inicial(archivo, obra, usuario):
                 motivo += ' (suma escrita en la celda: =' + '+'.join(_numero(x) for x in sumas[cc]) + ')'
             guardar_proyeccion(cuentas[cc], usuario, directo.get(cc, 0), detalle.get(cc, []), None,
                                motivo=motivo, origen=CambioProyeccion.Origen.CARGA_INICIAL)
+        cierres = {}
         for periodo, montos in sorted(por_mes.items()):
-            cierre = Cierre.objects.create(obra=obra, periodo=periodo, historico=True, cerrado_por=usuario)
+            cierres[periodo] = cierre = Cierre.objects.create(obra=obra, periodo=periodo, historico=True, cerrado_por=usuario)
             CierreCuenta.objects.bulk_create([CierreCuenta(cierre=cierre, cuenta=cuentas[cc], cc=cc, proyeccion=m)
                                               for cc, m in montos.items()])
+        vig_res = res_mes.get(mes_vigente) or (res_mes[max(res_mes)] if res_mes else None)
+        for periodo, filas in sorted(res_mes.items()):
+            if filas is vig_res:
+                continue
+            cierre = cierres.get(periodo) or Cierre.objects.create(obra=obra, periodo=periodo, historico=True, cerrado_por=usuario)
+            _totales_resumen(cierre, filas)
+        if vig_res:
+            _conceptos_vigentes(obra, usuario, vig_res, val)
+        Comentario.objects.bulk_create([Comentario(obra=obra, cuenta=None, periodo=a_fecha(d['periodo']).replace(day=1), autor=usuario,
+                                                   texto=a_texto(d['texto'])) for d in comentarios if a_texto(d.get('texto'))])
+        n_historicos = obra.cierres.filter(historico=True).count()
     val.append(('info', '', f'{len(set(vigente) | set(detalle) | set(directo))} proyecciones creadas '
-                            f'({len(detalle)} con hojita, el resto con monto directo) y {len(por_mes)} cierres históricos'))
+                            f'({len(detalle)} con hojita, el resto con monto directo), {n_historicos} cierres históricos'
+                            f'{", resultado final del RESUMEN" if res_mes else ""}{f" y {len(comentarios)} comentarios de obra" if comentarios else ""}'))
     return Resultado(obra.cargas.filter(estado=Carga.Estado.PUBLICADA).first(), val)
+
+
+def _monto(filas, tipo):
+    return sum(f['monto'] for f in filas if f['tipo'] == tipo)
+
+
+def _totales_resumen(cierre, filas):
+    """Cierre histórico con el resultado del mes tal como estaba en el RESUMEN."""
+    cierre.venta, cierre.proyeccion_total, cierre.resultado = _monto(filas, 'venta'), _monto(filas, 'gastos'), _monto(filas, 'resultado')
+    cierre.imprevistos, cierre.resultado_final = _monto(filas, 'imprevistos'), _monto(filas, 'resultado_final')
+    cierre.conceptos = [dict(nombre=f['concepto'], formula=f['formula'], monto=f['monto']) for f in filas if f['tipo'] == 'otro']
+    cierre.save()
+
+
+def _conceptos_vigentes(obra, usuario, filas, val):
+    """Los "otros" conceptos del mes vigente del RESUMEN pasan a ser los conceptos del resultado en la web. Si la venta,
+    los gastos o los imprevistos del RESUMEN difieren de lo que calcula la web, la diferencia queda como concepto
+    aparte (a la vista, para que Novus la revise o la reemplace por conceptos con nombre)."""
+    carga = obra.cargas.filter(estado=Carga.Estado.PUBLICADA).first()
+    web = calcular(carga, vigentes(obra))
+    motivo = 'Traído de la hoja RESUMEN del CCG'
+    for f in filas:
+        if f['tipo'] == 'otro':
+            guardar_concepto(obra, usuario, f['concepto'], f['formula'] or _texto_monto(f['monto']), motivo=motivo)
+    for nombre, excel, calculado in (('Diferencia de venta con el RESUMEN', _monto(filas, 'venta'), web.venta),
+                                     ('Diferencia de gastos con el RESUMEN', -_monto(filas, 'gastos'), -web.proyeccion_total),
+                                     ('Diferencia de imprevistos con el RESUMEN', _monto(filas, 'imprevistos'), web.imprevistos_disponibles)):
+        if abs(excel - calculado) > TOL_RESUMEN:
+            guardar_concepto(obra, usuario, nombre, _texto_monto(excel - calculado), motivo=motivo + ' (revisar)')
+            val.append(('aviso', 'resumen_mensual', f'{nombre}: {pesos(excel - calculado)} (se agregó como concepto del resultado)'))
+    otros = sum(c.monto for c in obra.conceptos_resultado.filter(activo=True))
+    excel_rf, web_rf = _monto(filas, 'resultado_final'), web.resultado_final(otros)
+    if abs(excel_rf - web_rf) > TOL_RESUMEN:
+        val.append(('aviso', 'resumen_mensual', f'el resultado final del RESUMEN ({pesos(excel_rf)}) no es la suma de sus filas; '
+                                                f'la web calcula {pesos(web_rf)}'))
+
+
+def _con_igual(formula):
+    """En el archivo la fórmula va sin "=" (si no, Excel la toma como fórmula); en la web se muestra como en el Excel."""
+    return ('=' + formula.lstrip('=')) if formula else ''
+
+
+def _texto_monto(x):
+    return str(int(round(x))) if abs(x - round(x)) < 0.005 else f'{x:.2f}'

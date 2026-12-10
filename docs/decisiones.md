@@ -33,6 +33,15 @@ Registro de decisiones tomadas al analizar los CCG reales. Si una decisión camb
 - **Cierre:** uno por obra y mes; guarda los 13 indicadores y las líneas de cada cuenta. Se puede anular (Novus, con motivo) y volver a cerrar; nunca se sobrescribe.
 - **Comentarios:** solo Novus. Editar guarda la versión anterior; borrar lo oculta. El historial queda a mano, no visible por defecto.
 
+## Resultado final de la obra (acordado 10-12-2026)
+- **Resultado final = resultado (venta − proyección) + imprevistos disponibles + otros conceptos de la obra.** Es la fila "Resultado Final" de la hoja RESUMEN de LN (Castro nov-2026: 17 + 154 + 412 = $584 MM). En BEFCO, sin imprevistos ni conceptos, es la suma de los resultados de las cuentas.
+- Venta = presupuesto + reajuste + adicionales de todas las cuentas, incluida la Utilidad.
+- **Imprevistos disponibles = proyección de la cuenta "Imprevistos" − su comprometido.** Cubre las dos formas de usarlos (traspasar proyección a otra cuenta, o cargar gastos/OC/SC directo a la cuenta) y la mezcla de ambas.
+- **Otros conceptos** (reajuste de contrato, reajuste mensual, estimación de reajuste, provisiones…): cada obra tiene los suyos. Viven en la web, los edita Novus con historial y el monto se puede escribir como cálculo (=1500000000*0.02, %), igual que en el Excel. Se guardan en cada cierre. Que la web calcule el reajuste de contrato con los EP e IPC (hoja REAJUSTE) queda para después.
+- Carga inicial de obras con RESUMEN: el resultado final de cada mes y los comentarios del mes ("principales variaciones", "notas") quedan en los cierres históricos y como comentarios de obra; los conceptos del mes vigente pasan a la web. Si el RESUMEN suma algo que la web calcula distinto, queda un concepto "Diferencia … con el RESUMEN" a la vista.
+- **Comentarios de obra por mes**, para todas las obras de todas las empresas (solo Novus).
+- Pendiente (Nico y Danilo): historial del resultado en BEFCO, que no tiene hoja RESUMEN.
+
 ## Identificadores
 - **Gastos:** la clave es el correlativo (`corr`). Debe ser estable entre cargas; si un correlativo se reutiliza con contenido distinto, la carga se **bloquea**. Correlativo vacío también bloquea.
 - **Partidas de presupuesto abiertas** (correlativo repetido en BASE): la primera conserva el número (315) y las siguientes van 315.1, 315.2…

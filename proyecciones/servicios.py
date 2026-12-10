@@ -1,5 +1,8 @@
-"""Acciones sobre proyecciones, cierres y comentarios."""
+"""Acciones sobre proyecciones, cierres, conceptos del resultado y comentarios."""
+import ast
 import datetime as dt
+import operator
+import re
 
 from django.db import transaction
 from django.utils import timezone
@@ -8,7 +11,8 @@ from acceso.permisos import tiene_permiso
 from calculo import CAMPOS, calcular
 from cargas.models import Carga
 
-from .models import CambioProyeccion, Cierre, CierreCuenta, Comentario, LineaProyeccion, Proyeccion, VersionComentario
+from .models import (CambioConcepto, CambioProyeccion, Cierre, CierreCuenta, Comentario, ConceptoResultado, LineaProyeccion,
+                     Proyeccion, VersionComentario)
 
 CAMPOS_LINEA = ('seccion', 'descripcion', 'unidad', 'cantidad', 'precio_unitario', 'origen')
 TOL = 0.5
@@ -124,7 +128,11 @@ def cerrar_periodo(obra, periodo, usuario):
         raise ErrorProyeccion('La obra no tiene una carga publicada.')
     proys = {p.cuenta_id: p for p in Proyeccion.objects.filter(cuenta__obra=obra).prefetch_related('lineas')}
     res = calcular(carga, {p.cuenta.cc: p.total for p in proys.values()} if proys else {})
-    cierre = Cierre.objects.create(obra=obra, periodo=periodo, carga=carga, cerrado_por=usuario)
+    conceptos = conceptos_vigentes(obra)
+    otros = sum(c['monto'] for c in conceptos)
+    cierre = Cierre.objects.create(obra=obra, periodo=periodo, carga=carga, cerrado_por=usuario, venta=res.venta,
+                                   proyeccion_total=res.proyeccion_total, resultado=res.resultado_obra,
+                                   imprevistos=res.imprevistos_disponibles, conceptos=conceptos, resultado_final=res.resultado_final(otros))
     filas = []
     for cuenta in obra.cuentas.all():
         p = proys.get(cuenta.pk)
@@ -147,12 +155,102 @@ def anular_cierre(cierre, usuario, motivo):
     return cierre
 
 
+# ------------------------------------------------------------------ conceptos del resultado final
+_OPERADORES = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+               ast.USub: operator.neg, ast.UAdd: operator.pos}
+
+
+def evaluar_formula(texto):
+    """Monto escrito como número o como cálculo, igual que en el Excel: "412499195", "=1500000000*0.02", "1.200.000*3%".
+    Solo números, + − × ÷, paréntesis y %. Punto como separador de miles si hay más de uno o si va seguido de 3 dígitos
+    y no hay coma; coma como decimal."""
+    t = str(texto or '').strip().lstrip('=').replace(' ', '')
+    if not t:
+        return 0.0
+    t = re.sub(r'(\d+(?:[.,]\d+)*)%', r'(\1/100)', t)
+
+    def numero(m):
+        n = m.group(0)
+        if ',' in n:
+            return n.replace('.', '').replace(',', '.')
+        if n.count('.') > 1 or re.fullmatch(r'\d{1,3}(\.\d{3})+', n):
+            return n.replace('.', '')
+        return n
+    t = re.sub(r'\d[\d.,]*', numero, t)
+
+    def ev(n):
+        if isinstance(n, ast.Expression):
+            return ev(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
+            return float(n.value)
+        if isinstance(n, ast.BinOp) and type(n.op) in _OPERADORES:
+            return _OPERADORES[type(n.op)](ev(n.left), ev(n.right))
+        if isinstance(n, ast.UnaryOp) and type(n.op) in _OPERADORES:
+            return _OPERADORES[type(n.op)](ev(n.operand))
+        raise ValueError
+    try:
+        return float(ev(ast.parse(t, mode='eval')))
+    except (SyntaxError, ValueError, ZeroDivisionError, TypeError):
+        raise ErrorProyeccion(f'No entiendo el cálculo "{texto}": usa números, + − * / ( ) y %.')
+
+
+def conceptos_vigentes(obra):
+    return [dict(nombre=c.nombre, formula=c.formula, monto=c.monto) for c in obra.conceptos_resultado.filter(activo=True)]
+
+
+@transaction.atomic
+def guardar_concepto(obra, usuario, nombre, formula, concepto=None, motivo=''):
+    """Crea o edita un concepto del resultado final (solo Novus), con historial."""
+    _exigir_novus(usuario, 'editar los conceptos del resultado')
+    nombre = (nombre or '').strip()
+    if not nombre:
+        raise ErrorProyeccion('El concepto necesita un nombre.')
+    monto = evaluar_formula(formula)
+    formula = str(formula or '').strip()
+    if concepto is None:
+        concepto = ConceptoResultado(obra=obra, orden=obra.conceptos_resultado.count() + 1)
+        antes = (None, '')
+    else:
+        antes = (concepto.monto, concepto.formula)
+        if (concepto.nombre, concepto.formula, concepto.activo) == (nombre, formula, True):
+            return concepto
+    concepto.nombre, concepto.formula, concepto.monto, concepto.activo = nombre, formula, monto, True
+    concepto.actualizado_por, concepto.actualizado_en = usuario, timezone.now()
+    concepto.save()
+    CambioConcepto.objects.create(concepto=concepto, usuario=usuario, nombre=nombre, monto_anterior=antes[0], formula_anterior=antes[1],
+                                  monto_nuevo=monto, formula_nueva=formula, motivo=(motivo or '').strip())
+    return concepto
+
+
+@transaction.atomic
+def quitar_concepto(concepto, usuario, motivo=''):
+    _exigir_novus(usuario, 'editar los conceptos del resultado')
+    concepto.activo = False
+    concepto.actualizado_por, concepto.actualizado_en = usuario, timezone.now()
+    concepto.save()
+    CambioConcepto.objects.create(concepto=concepto, usuario=usuario, nombre=concepto.nombre, monto_anterior=concepto.monto,
+                                  formula_anterior=concepto.formula, monto_nuevo=None, formula_nueva='', motivo=(motivo or '').strip())
+
+
+def resultado_final(obra, resultado_calculo):
+    """Resultado final de la obra con un cálculo ya hecho (calcular(carga, vigentes(obra)))."""
+    return resultado_calculo.resultado_final(sum(c['monto'] for c in conceptos_vigentes(obra)))
+
+
 # ------------------------------------------------------------------ comentarios
 def comentar(cuenta, usuario, texto):
     _exigir_novus(usuario, 'comentar')
     if not (texto or '').strip():
         raise ErrorProyeccion('El comentario está vacío.')
     return Comentario.objects.create(obra=cuenta.obra, cuenta=cuenta, autor=usuario, texto=texto.strip())
+
+
+def comentar_obra(obra, periodo, usuario, texto):
+    """Comentario de la obra completa para un mes (principales variaciones, notas de la reunión)."""
+    _exigir_novus(usuario, 'comentar')
+    if not (texto or '').strip():
+        raise ErrorProyeccion('El comentario está vacío.')
+    return Comentario.objects.create(obra=obra, cuenta=None, periodo=_mes(periodo), autor=usuario, texto=texto.strip())
 
 
 @transaction.atomic

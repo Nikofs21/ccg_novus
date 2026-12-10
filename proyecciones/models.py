@@ -88,6 +88,13 @@ class Cierre(models.Model):
     anulado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     anulado_en = models.DateTimeField(null=True, blank=True)
     motivo_anulacion = models.TextField(blank=True, default='')
+    # resultado de la obra a ese mes (en los históricos de LN, tal como estaba en la hoja RESUMEN)
+    venta = models.FloatField(null=True, blank=True)
+    proyeccion_total = models.FloatField(null=True, blank=True)
+    resultado = models.FloatField(null=True, blank=True, help_text='Venta − proyección')
+    imprevistos = models.FloatField(null=True, blank=True, help_text='Imprevistos disponibles')
+    conceptos = models.JSONField(default=list, blank=True, help_text='Otros conceptos del resultado: [{nombre, formula, monto}]')
+    resultado_final = models.FloatField(null=True, blank=True)
 
     class Meta:
         ordering = ['obra', '-periodo']
@@ -133,10 +140,12 @@ class CierreCuenta(models.Model):
 
 
 class Comentario(models.Model):
-    """Acta por cuenta: lista con fecha que crece. Solo Novus escribe, edita o borra; borrar lo oculta y cada edición
-    guarda la versión anterior (historial a mano, no visible por defecto)."""
+    """Acta por cuenta, o de la obra completa para un mes (cuenta vacía y periodo): lista con fecha que crece. Solo Novus
+    escribe, edita o borra; borrar lo oculta y cada edición guarda la versión anterior (historial a mano, no visible por
+    defecto)."""
     obra = models.ForeignKey(Obra, on_delete=models.CASCADE, related_name='comentarios')
-    cuenta = models.ForeignKey(Cuenta, on_delete=models.CASCADE, related_name='comentarios')
+    cuenta = models.ForeignKey(Cuenta, null=True, blank=True, on_delete=models.CASCADE, related_name='comentarios')
+    periodo = models.DateField(null=True, blank=True, help_text='Mes, en los comentarios de obra')
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='+')
     creado_en = models.DateTimeField(auto_now_add=True)
     texto = models.TextField()
@@ -161,3 +170,41 @@ class VersionComentario(models.Model):
         ordering = ['comentario', '-editado_en']
         verbose_name = 'Versión anterior de comentario'
         verbose_name_plural = 'Versiones anteriores de comentarios'
+
+
+class ConceptoResultado(models.Model):
+    """Otro concepto del resultado final de la obra (reajuste de contrato, estimación de reajuste, provisiones…). Vive en
+    la web, lo edita Novus; el monto puede escribirse como cálculo (=1500000000*0.02), igual que en el Excel."""
+    obra = models.ForeignKey(Obra, on_delete=models.CASCADE, related_name='conceptos_resultado')
+    nombre = models.CharField(max_length=200)
+    formula = models.TextField(blank=True, default='', help_text='Monto o cálculo; ej. 412499195 o =1500000000*0.02')
+    monto = models.FloatField(default=0)
+    orden = models.PositiveIntegerField(default=0)
+    activo = models.BooleanField(default=True)
+    actualizado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    actualizado_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['obra', 'orden', 'id']
+        verbose_name = 'Concepto del resultado'
+        verbose_name_plural = 'Conceptos del resultado'
+
+    def __str__(self):
+        return f'{self.nombre}: {self.monto:,.0f}'
+
+
+class CambioConcepto(models.Model):
+    concepto = models.ForeignKey(ConceptoResultado, on_delete=models.CASCADE, related_name='cambios')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='+')
+    fecha = models.DateTimeField(auto_now_add=True)
+    nombre = models.CharField(max_length=200)
+    formula_anterior = models.TextField(blank=True, default='')
+    monto_anterior = models.FloatField(null=True, blank=True)
+    formula_nueva = models.TextField(blank=True, default='')
+    monto_nuevo = models.FloatField(null=True, blank=True)
+    motivo = models.TextField(blank=True, default='')
+
+    class Meta:
+        ordering = ['-fecha', '-id']
+        verbose_name = 'Cambio de concepto del resultado'
+        verbose_name_plural = 'Historial de conceptos del resultado'

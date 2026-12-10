@@ -4,7 +4,8 @@ from django.contrib import admin
 
 from cargas.admin import SoloLectura
 
-from .models import CambioProyeccion, Cierre, CierreCuenta, Comentario, LineaProyeccion, Proyeccion, VersionComentario
+from .models import (CambioConcepto, CambioProyeccion, Cierre, CierreCuenta, Comentario, ConceptoResultado, LineaProyeccion,
+                     Proyeccion, VersionComentario)
 
 
 class LineaInline(SoloLectura, admin.TabularInline):
@@ -35,7 +36,7 @@ class CierreCuentaInline(SoloLectura, admin.TabularInline):
 
 @admin.register(Cierre)
 class CierreAdmin(SoloLectura, admin.ModelAdmin):
-    list_display = ('obra', 'periodo', 'historico', 'estado', 'cerrado_por', 'cerrado_en')
+    list_display = ('obra', 'periodo', 'historico', 'estado', 'resultado_final', 'cerrado_por', 'cerrado_en')
     list_filter = ('obra', 'historico', 'estado')
     inlines = [CierreCuentaInline]
 
@@ -48,7 +49,20 @@ class VersionInline(SoloLectura, admin.TabularInline):
 
 @admin.register(Comentario)
 class ComentarioAdmin(SoloLectura, admin.ModelAdmin):
-    list_display = ('cuenta', 'creado_en', 'autor', 'texto', 'editado_en', 'borrado')
+    list_display = ('obra', 'cuenta', 'periodo', 'creado_en', 'autor', 'texto', 'editado_en', 'borrado')
     list_filter = ('obra', 'borrado')
     search_fields = ('texto', 'cuenta__cc')
     inlines = [VersionInline]
+
+
+class CambioConceptoInline(SoloLectura, admin.TabularInline):
+    model = CambioConcepto
+    fields = ('fecha', 'usuario', 'formula_anterior', 'monto_anterior', 'formula_nueva', 'monto_nuevo', 'motivo')
+    extra = 0
+
+
+@admin.register(ConceptoResultado)
+class ConceptoResultadoAdmin(SoloLectura, admin.ModelAdmin):
+    list_display = ('obra', 'nombre', 'formula', 'monto', 'activo', 'actualizado_por', 'actualizado_en')
+    list_filter = ('obra', 'activo')
+    inlines = [CambioConceptoInline]

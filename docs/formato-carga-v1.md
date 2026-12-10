@@ -102,6 +102,8 @@ nivel · hoja · detalle
 - **proyecciones_historicas:** cc · periodo (F) · proyeccion (N) · vigente (sí/no)
 - **proyeccion_lineas:** cc · origen · seccion · descripcion · unidad · cantidad (N) · precio_unitario (N) · total (N) · formula_excel
   - Hojas con precios en UF se convierten a pesos línea por línea. Si el detalle no suma lo del CCG se agrega una línea "Diferencia para cuadrar".
+- **resumen_mensual** (opcional, obras con hoja RESUMEN; agregado 10-12-2026): periodo (F) · orden (N) · concepto · tipo (venta / gastos / resultado / imprevistos / otro / resultado_final) · monto (N) · formula (solo si es un cálculo con números, sin "=").
+- **comentarios_obra** (opcional; agregado 10-12-2026): periodo (F) · texto.
 
 ## Cambios respecto de v0.1
 - Hoja `ajustes` (antes pendiente), con `stock_fijo`.

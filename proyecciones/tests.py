@@ -115,7 +115,38 @@ class CierreTest(Base):
             s.cerrar_periodo(self.obra, dt.date(2026, 11, 1), self.admin)
 
 
+class ConceptosTest(Base):
+    def test_formula_como_en_excel(self):
+        for texto, monto in (('412499195', 412499195), ('=1500000000*0.02', 30000000), ('1.200.000*3%', 36000), ('=(10+5)/3', 5),
+                             ('-3.603.390', -3603390), ('1,5', 1.5), ('', 0)):
+            self.assertAlmostEqual(s.evaluar_formula(texto), monto, msg=texto)
+        for malo in ('=A1*2', '__import__("os")', '2**10'):
+            with self.assertRaises(s.ErrorProyeccion):
+                s.evaluar_formula(malo)
+
+    def test_conceptos_con_historial_y_resultado_final(self):
+        c = s.guardar_concepto(self.obra, self.novus, 'Estimación reajuste', '=1000000*0.5')
+        s.guardar_concepto(self.obra, self.novus, 'Estimación reajuste', '=1000000*0.6', concepto=c, motivo='nuevo IPC')
+        c.refresh_from_db()
+        self.assertEqual(c.monto, 600000)
+        self.assertEqual([x.monto_nuevo for x in c.cambios.order_by('fecha', 'id')], [500000, 600000])
+        with self.assertRaises(s.ErrorProyeccion):
+            s.guardar_concepto(self.obra, self.admin, 'x', '1')
+        cierre = s.cerrar_periodo(self.obra, dt.date(2026, 11, 1), self.novus)
+        # sin proyecciones: resultado = venta (presupuesto 1.000.000) − 0; + concepto 600.000
+        self.assertEqual((cierre.venta, cierre.resultado, cierre.resultado_final), (1000000, 1000000, 1600000))
+        self.assertEqual(cierre.conceptos, [dict(nombre='Estimación reajuste', formula='=1000000*0.6', monto=600000)])
+        s.quitar_concepto(c, self.novus, 'ya no aplica')
+        self.assertEqual(s.conceptos_vigentes(self.obra), [])
+
+
 class ComentarioTest(Base):
+    def test_comentario_de_obra_por_mes(self):
+        c = s.comentar_obra(self.obra, dt.date(2026, 11, 20), self.novus, 'Posible multa no considerada')
+        self.assertEqual((c.cuenta, c.periodo), (None, dt.date(2026, 11, 1)))
+        with self.assertRaises(s.ErrorProyeccion):
+            s.comentar_obra(self.obra, dt.date(2026, 11, 1), self.admin, 'hola')
+
     def test_editar_guarda_version_y_borrar_oculta(self):
         c = s.comentar(self.m01, self.novus, 'Revisar OC de hormigón')
         s.editar_comentario(c, self.novus, 'Revisar OC de hormigón con la obra')
@@ -130,12 +161,16 @@ class ComentarioTest(Base):
             s.comentar(self.m01, self.admin, 'hola')
 
 
-def archivo_inicial(historicas, lineas):
-    return ct.archivo({
+def archivo_inicial(historicas, lineas, resumen=None, comentarios=None):
+    hojas = {
         'proyecciones_historicas': (['cc', 'periodo', 'proyeccion', 'vigente'], historicas),
         'proyeccion_lineas': (['cc', 'origen', 'seccion', 'descripcion', 'unidad', 'cantidad', 'precio_unitario', 'total', 'formula_excel'],
                               lineas),
-    })
+    }
+    if resumen is not None:
+        hojas['resumen_mensual'] = (['periodo', 'orden', 'concepto', 'tipo', 'monto', 'formula'], resumen)
+        hojas['comentarios_obra'] = (['periodo', 'texto'], comentarios or [])
+    return ct.archivo(hojas)
 
 
 HISTORICAS = [['M.01', D(2026, 11, 1), 30000, 'sí'], ['M.01', D(2026, 10, 1), 28000, ''], ['M.01', D(2026, 9, 1), 25000, ''],
@@ -153,11 +188,13 @@ class AdminTest(Base):  # sin collectstatic en los tests
         cierre = s.cerrar_periodo(self.obra, dt.date(2026, 11, 1), self.novus)
         c = s.comentar(self.m01, self.novus, 'uno')
         s.editar_comentario(c, self.novus, 'dos')
+        concepto = s.guardar_concepto(self.obra, self.novus, 'Reajuste', '100')
         su = Usuario.objects.create_superuser('su@x.cl', nombre='S', apellido='U')
         self.client.force_login(su)
         from cargas.models import Carga
         for url in (f'/admin/proyecciones/proyeccion/{self.m01.proyeccion.pk}/change/', f'/admin/proyecciones/cierre/{cierre.pk}/change/',
                     f'/admin/proyecciones/comentario/{c.pk}/change/', f'/admin/cargas/carga/{Carga.objects.first().pk}/change/',
+                    f'/admin/proyecciones/conceptoresultado/{concepto.pk}/change/',
                     '/admin/proyecciones/proyeccion/', '/admin/cargas/gasto/'):
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
@@ -178,6 +215,24 @@ class CargaInicialTest(Base):
         # una sola vez
         self.assertIn('una sola vez', ' '.join(t for _, _, t in importar_carga_inicial(
             archivo_inicial(HISTORICAS, LINEAS), self.obra, self.novus).validaciones))
+
+    def test_resumen_mensual_y_comentarios_de_obra(self):
+        # venta de la web = 1.000.000 (presupuesto); proyección vigente 34.000 -> resultado 966.000
+        resumen = [[D(2026, 10, 1), 1, 'Venta', 'venta', 1000000, None], [D(2026, 10, 1), 2, 'Gastos', 'gastos', 32000, None],
+                   [D(2026, 10, 1), 3, 'Resultado', 'resultado', 968000, None], [D(2026, 10, 1), 4, 'Reajuste', 'otro', 5000, None],
+                   [D(2026, 10, 1), 5, 'Resultado Final', 'resultado_final', 973000, None],
+                   [D(2026, 11, 1), 1, 'Venta', 'venta', 1010000, None], [D(2026, 11, 1), 2, 'Gastos', 'gastos', 34000, None],
+                   [D(2026, 11, 1), 3, 'Resultado', 'resultado', 976000, None],
+                   [D(2026, 11, 1), 4, 'Estimación reajuste', 'otro', 6000, '3000*2'],  # sin "=" (si no, Excel lo toma como fórmula)
+                   [D(2026, 11, 1), 5, 'Resultado Final', 'resultado_final', 982000, None]]
+        res = importar_carga_inicial(archivo_inicial(HISTORICAS, LINEAS, resumen, [[D(2026, 11, 1), 'Posible multa']]), self.obra, self.novus)
+        self.assertFalse(res.bloqueada, res.validaciones)
+        oct_ = self.obra.cierres.get(periodo=dt.date(2026, 10, 1))
+        self.assertEqual((oct_.resultado_final, oct_.conceptos[0]['nombre']), (973000, 'Reajuste'))
+        conceptos = {c.nombre: (c.formula, c.monto) for c in self.obra.conceptos_resultado.all()}
+        self.assertEqual(conceptos['Estimación reajuste'], ('=3000*2', 6000))
+        self.assertEqual(conceptos['Diferencia de venta con el RESUMEN'][1], 10000)  # el RESUMEN suma algo que la web no
+        self.assertTrue(Comentario.objects.filter(obra=self.obra, cuenta=None, periodo=dt.date(2026, 11, 1), texto='Posible multa').exists())
 
     def test_bloquea_si_no_cuadra_o_la_cuenta_no_existe(self):
         lineas = [li[:] for li in LINEAS]

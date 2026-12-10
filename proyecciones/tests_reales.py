@@ -17,7 +17,7 @@ from cargas.importador import importar
 from obras.models import Empresa, Obra
 
 from .carga_inicial import importar_carga_inicial
-from .servicios import vigentes
+from .servicios import resultado_final, vigentes
 
 DIR = settings.CARGAS_PRUEBA_DIR
 
@@ -65,5 +65,11 @@ class CargaInicialRealTest(TestCase):
                                 diferencias.append(f'{cc} {campo}: CCG {esperado:,.0f} / web {web.valor(cc, campo):,.0f}')
                     self.assertEqual(diferencias, [], f'{nombre}: {len(diferencias)} diferencias')
                     print(f'\n  {nombre}: {ini.validaciones[-1][2]}')
+                    resumen = tc.leer_filas(inicial, 'resumen_mensual') if 'resumen_mensual' in tr.leer_excel(inicial) else []
+                    if resumen:  # obras con hoja RESUMEN: el resultado final de la web es el del Excel
+                        ultimo = max(d['periodo'] for d in resumen)
+                        excel = sum(d['monto'] for d in resumen if d['periodo'] == ultimo and d['tipo'] == 'resultado_final')
+                        self.assertAlmostEqual(resultado_final(obra, web), excel, delta=1000, msg=f'{nombre}: resultado final')
+                        print(f'  resultado final: web {resultado_final(obra, web):,.0f} / RESUMEN {excel:,.0f}')
                     if empresa == 'LN':  # en LN no hay hojitas en el Excel: todo entra como monto directo
                         self.assertFalse(obra.cuentas.filter(proyeccion__lineas__isnull=False).exists())

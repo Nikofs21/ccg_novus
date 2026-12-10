@@ -3,7 +3,7 @@ import datetime as dt
 
 from django.test import SimpleTestCase
 
-from .motor import calcular_datos
+from .motor import ResultadoCalculo, calcular_datos
 
 D = dt.date
 
@@ -64,3 +64,15 @@ class FormulasTest(SimpleTestCase):
         obra = dict(contrato_uf=100, uf_por_facturar=40000)
         S, _, _ = calcular_datos(datos(obra=obra, adicionales=[dict(cc='A', monto_pesos=None, monto_uf=2, ganado=0)]))
         self.assertAlmostEqual(S['A']['adicionales'], 80000)
+
+
+class ResultadoObraTest(SimpleTestCase):
+    def test_resultado_final_con_utilidad_e_imprevistos(self):
+        # como Castro: venta incluye la utilidad; imprevistos con proyección 154 y 54 ya comprometidos en la cuenta
+        r = ResultadoCalculo(cuentas={'3010': dict(presupuesto=1000, proyeccion=950, comprometido=900),
+                                      '4092': dict(presupuesto=154, proyeccion=154, comprometido=54),
+                                      '7000': dict(presupuesto=100)},
+                             gasto_mes={}, orden=[], utilidad={'7000'}, imprevistos={'4092'})
+        self.assertEqual((r.venta, r.proyeccion_total, r.resultado_obra), (1254, 1104, 150))
+        self.assertEqual(r.imprevistos_disponibles, 100)
+        self.assertEqual(r.resultado_final(412), 662)
