@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load ccg %}
+{% block titulo %}Cuentas · {{ obra.nombre }}{% endblock %}
+{% block extra_css %}<style>
+  {% for k, t, v in columnas %}.ccg-cuentas:not(.ver-{{ k }}) [data-col="{{ k }}"]{display:none}{% endfor %}
+</style>{% endblock %}
+{% block contenido %}
+<div class="ccg-titulo">{{ obra.nombre }}</div>
+<div class="ccg-subtitulo">Cuentas de costo · {{ obra.empresa.nombre }} · {{ obra.codigo }} · montos en MM$</div>
+{% include "partials/_carga.html" %}
+{% if not f %}
+  <div class="empty-hint">Esta obra todavía no tiene una carga publicada.</div>
+{% else %}
+<form method="get" class="ccg-filtros">
+  {% if request.GET.carga %}<input type="hidden" name="carga" value="{{ request.GET.carga }}">{% endif %}
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar cuenta o nombre" aria-label="Buscar">
+  <select name="fam" onchange="this.form.submit()" aria-label="Familia">
+    <option value="">Todas las familias</option>
+    {% for x in familias %}<option value="{{ x }}" {% if x == fam %}selected{% endif %}>{{ x }}</option>{% endfor %}
+  </select>
+  <div class="ccg-chips">
+    {% for k, t in alertas.items %}
+      <a class="ccg-chip {% if alerta == k %}on{% endif %}" href="?{% if request.GET.carga %}carga={{ request.GET.carga }}&{% endif %}{% if alerta != k %}alerta={{ k }}{% endif %}">{{ t }} <b>{{ conteo|get:k }}</b></a>
+    {% endfor %}
+  </div>
+  <details class="ccg-cols">
+    <summary><i class="ti ti-columns"></i> Columnas</summary>
+    <div class="ccg-cols-menu">
+      {% for k, t, v in columnas %}<label><input type="checkbox" data-colsel="{{ k }}" {% if v %}data-def="1"{% endif %}> {{ t }}</label>{% endfor %}
+    </div>
+  </details>
+</form>
+<p class="ccg-muted ccg-small">{{ n_filas }} cuenta{{ n_filas|pluralize }}{% if q or fam or alerta %} · <a href="?{% if request.GET.carga %}carga={{ request.GET.carga }}{% endif %}">quitar filtros</a>{% endif %}</p>
+
+<div class="ccg-tw"><table class="ccg-t ccg-cuentas" id="tabla-cuentas">
+    <thead><tr><th class="l">Cuenta</th><th class="l">Nombre</th>
+      {% for k, t, v in columnas %}<th data-col="{{ k }}">{{ t }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for g in grupos %}
+      <tr class="fam"><td class="l" colspan="2">{{ g.familia }}</td>
+        {% for k, t, v in columnas %}<td data-col="{{ k }}">{% if k == 'delta' %}{{ g.sub|get:k|mm_signo }}{% else %}{{ g.sub|get:k|mm }}{% endif %}</td>{% endfor %}</tr>
+      {% for x in g.filas %}
+        <tr class="{% if 'neg' in x.alertas %}alerta{% endif %}"><td class="l ccg-mono">{{ x.cc }}</td><td class="l">{{ x.nombre }}</td>
+          {% for k, t, v in columnas %}
+            {% if k == 'delta' %}<td data-col="delta" class="{{ x.delta|clase_delta }}">{% if x.delta is not None %}{{ x.delta|mm_signo }}{% else %}—{% endif %}</td>
+            {% elif k == 'dinero_para_comprar' %}<td data-col="{{ k }}" class="{% if 'neg' in x.alertas %}neg b{% endif %}">{{ x.valores|get:k|mm }}</td>
+            {% elif k == 'proyeccion' %}<td data-col="{{ k }}" class="b">{{ x.valores|get:k|mm }}</td>
+            {% else %}<td data-col="{{ k }}">{{ x.valores|get:k|mm }}</td>{% endif %}
+          {% endfor %}</tr>
+      {% endfor %}
+    {% empty %}
+      <tr><td class="l ccg-muted" colspan="16">Ninguna cuenta con esos filtros.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}<script>
+(function(){
+  var t = document.getElementById('tabla-cuentas'); if (!t) return;
+  var guardadas = null; try { guardadas = JSON.parse(localStorage.getItem('ccg_columnas')); } catch(e) {}
+  document.querySelectorAll('[data-colsel]').forEach(function(cb){
+    var k = cb.dataset.colsel;
+    cb.checked = guardadas ? guardadas.indexOf(k) >= 0 : cb.dataset.def === '1';
+    t.classList.toggle('ver-' + k, cb.checked);
+    cb.addEventListener('change', function(){
+      t.classList.toggle('ver-' + k, cb.checked);
+      var sel = Array.prototype.filter.call(document.querySelectorAll('[data-colsel]'), function(c){ return c.checked; }).map(function(c){ return c.dataset.colsel; });
+      try { localStorage.setItem('ccg_columnas', JSON.stringify(sel)); } catch(e) {}
+    });
+  });
+})();
+</script>{% endblock %}

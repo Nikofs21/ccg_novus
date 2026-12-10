@@ -1,28 +1,45 @@
-<!doctype html>
+{% load static %}<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}CCG Novus{% endblock %}</title>
-  <style>
-    /* Estilo provisorio: el diseño definitivo (como Hugin) llega en el paso 6 */
-    :root { --fg:#1d2433; --muted:#667085; --line:#e4e7ec; --bg:#f6f7f9; --card:#fff; --acc:#1f4e79; --bad:#b42318; }
-    * { box-sizing: border-box; }
-    body { margin:0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--fg); background:var(--bg); }
-    .wrap { max-width: 880px; margin: 0 auto; padding: 32px 16px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:24px; }
-    h1 { font-size: 20px; margin: 0 0 4px; }
-    .muted { color: var(--muted); }
-    .btn { display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:8px; border:1px solid var(--line);
-           background:#fff; color:var(--fg); font:inherit; cursor:pointer; text-decoration:none; }
-    .btn.p { background:var(--acc); border-color:var(--acc); color:#fff; }
-    .err { background:#fef3f2; border:1px solid #fecdca; color:var(--bad); padding:10px 12px; border-radius:8px; margin:12px 0; }
-    input[type=email], input[type=password], input[type=text] { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
-    label { display:block; margin:10px 0 4px; font-weight:600; font-size:13px; }
-    table { width:100%; border-collapse:collapse; } td, th { text-align:left; padding:8px; border-bottom:1px solid var(--line); }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block titulo %}CCG{% endblock %} — Novus Imperium</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'css/ccg.css' %}">
+  {% block extra_css %}{% endblock %}
+  <script>
+    // "Letra grande" (preferencia del dispositivo, como en Hugin): se aplica antes de pintar la página
+    (function(){ try { if (localStorage.getItem('ac_font_large') === '1') document.documentElement.classList.add('font-large'); } catch(e) {} })();
+  </script>
 </head>
-<body>
-  <div class="wrap">{% block contenido %}{% endblock %}</div>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% if user.is_authenticated %}
+{# Diseño Onio de Hugin para TODAS las pantallas (clientes y Novus): una sola apariencia #}
+<div class="home-screen">
+  <div class="home-view">
+    <div class="home-top">
+      <svg class="logo-real" viewBox="0 0 500 402.14" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path fill="currentColor" d="M77.04,74.83h339.2c18.27,0,33.08-14.81,33.08-33.08H43.96c0,18.27,14.81,33.08,33.08,33.08h0Z"/>
+        <path fill="currentColor" d="M401.58,89.76v-.06H97.8v.08c-36.74.32-66.56,30.31-66.56,67.13s30.12,67.15,67.15,67.15c2.49,0,4.96-.16,7.4-.42h10.44v14.51h.24v79.73l29.7,10.82v-90.54h28.1v100.77l29.7,10.82v-111.58h28.1v121.81l17.32,6.31,12.38-3.93v-124.18h28.1v115.22l29.7-9.45v-105.77h28.1v96.83l29.7-9.45v-100.41c0-.51-.06-.99-.16-1.46h16.93c2.43.28,4.9.42,7.4.42,37.02,0,67.15-30.12,67.15-67.15s-30.12-67.15-67.15-67.15l.06-.02ZM208.59,147l30.35,45.95h-30.35v-45.95ZM344.99,192.94h-34.56v-72.55h34.88c-6.84,10.52-10.84,23.06-10.84,36.52s3.88,25.63,10.54,36.05l-.02-.02ZM289.25,192.94h-24.14v-72.55h24.14v72.55ZM243.97,120.39v47.14l-30.99-47.14h30.99ZM187.43,120.39v72.55h-32.43c6.66-10.42,10.54-22.78,10.54-36.05s-3.99-26-10.84-36.52h32.73v.02ZM98.39,190.39c-18.47,0-33.48-15.03-33.48-33.48s15.03-33.48,33.48-33.48,33.48,15.03,33.48,33.48-15.03,33.48-33.48,33.48ZM401.58,190.39c-18.47,0-33.48-15.03-33.48-33.48s15.03-33.48,33.48-33.48,33.48,15.03,33.48,33.48-15.03,33.48-33.48,33.48Z"/>
+      </svg>
+      <button type="button" class="mobile-profile-trigger" aria-label="Perfil" onclick="openProfileModal()">{{ user.nombre|first|upper }}{{ user.apellido|first|upper }}</button>
+    </div>
+    <div class="home-body">
+      {% block contenido %}{% endblock %}
+    </div>
+  </div>
+  {% include "partials/_nav.html" %}
+</div>
+{% else %}
+  {% block auth_content %}{% endblock %}
+{% endif %}
+{% block extra_js %}{% endblock %}
 </body>
 </html>

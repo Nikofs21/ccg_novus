@@ -1,0 +1,85 @@
+{% comment %} Menú (barra lateral en escritorio, barra inferior en celular): mismo componente que las pantallas de obra de Hugin {% endcomment %}
+<nav class="home-nav" id="home-nav">
+  <div class="sidebar-logo">
+    <svg viewBox="0 0 500 402.14" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path fill="currentColor" d="M77.04,74.83h339.2c18.27,0,33.08-14.81,33.08-33.08H43.96c0,18.27,14.81,33.08,33.08,33.08h0Z"/>
+        <path fill="currentColor" d="M401.58,89.76v-.06H97.8v.08c-36.74.32-66.56,30.31-66.56,67.13s30.12,67.15,67.15,67.15c2.49,0,4.96-.16,7.4-.42h10.44v14.51h.24v79.73l29.7,10.82v-90.54h28.1v100.77l29.7,10.82v-111.58h28.1v121.81l17.32,6.31,12.38-3.93v-124.18h28.1v115.22l29.7-9.45v-105.77h28.1v96.83l29.7-9.45v-100.41c0-.51-.06-.99-.16-1.46h16.93c2.43.28,4.9.42,7.4.42,37.02,0,67.15-30.12,67.15-67.15s-30.12-67.15-67.15-67.15l.06-.02ZM208.59,147l30.35,45.95h-30.35v-45.95ZM344.99,192.94h-34.56v-72.55h34.88c-6.84,10.52-10.84,23.06-10.84,36.52s3.88,25.63,10.54,36.05l-.02-.02ZM289.25,192.94h-24.14v-72.55h24.14v72.55ZM243.97,120.39v47.14l-30.99-47.14h30.99ZM187.43,120.39v72.55h-32.43c6.66-10.42,10.54-22.78,10.54-36.05s-3.99-26-10.84-36.52h32.73v.02ZM98.39,190.39c-18.47,0-33.48-15.03-33.48-33.48s15.03-33.48,33.48-33.48,33.48,15.03,33.48,33.48-15.03,33.48-33.48,33.48ZM401.58,190.39c-18.47,0-33.48-15.03-33.48-33.48s15.03-33.48,33.48-33.48,33.48,15.03,33.48,33.48-15.03,33.48-33.48,33.48Z"/>
+      </svg>
+    <span class="sidebar-logo-text">Control de<br>Costos</span>
+  </div>
+  <div class="sidebar-menu-label">Menú Principal</div>
+  <a href="{% url 'inicio' %}" class="nav-item nav-primary {% if seccion == 'inicio' %}active{% endif %}">
+    <i class="ti ti-home" aria-hidden="true"></i><span>Obras</span>
+  </a>
+  {% if obra %}
+    <div class="nav-section">{{ obra.nombre }}</div>
+    <a href="{% url 'resumen' obra.pk %}" class="nav-item nav-primary {% if seccion == 'resumen' %}active{% endif %}">
+      <i class="ti ti-layout-dashboard" aria-hidden="true"></i><span>Resumen</span>
+    </a>
+    <a href="{% url 'cuentas' obra.pk %}" class="nav-item nav-primary {% if seccion == 'cuentas' %}active{% endif %}">
+      <i class="ti ti-table" aria-hidden="true"></i><span>Cuentas de costo</span>
+    </a>
+  {% endif %}
+  {% if user.es_novus %}
+    <div class="nav-section">Novus</div>
+    <a href="{% url 'admin:index' %}" class="nav-item"><i class="ti ti-settings" aria-hidden="true"></i><span>Administración</span></a>
+  {% endif %}
+  <button type="button" class="nav-item nav-more" id="nav-more-toggle" aria-expanded="false">
+    <i class="ti ti-dots" aria-hidden="true"></i><span>Más</span>
+  </button>
+  <button type="button" class="sidebar-profile" id="sidebar-profile-trigger" aria-haspopup="true" aria-expanded="false" onclick="openProfileModal()">
+    <span class="sidebar-profile-avatar">{{ user.nombre|first|upper }}{{ user.apellido|first|upper }}</span>
+    <div class="sidebar-profile-text">
+      <div class="sidebar-profile-name">{{ user.get_full_name|default:user.email }}</div>
+      <div class="sidebar-profile-role">{{ user.rol_visible }}</div>
+    </div>
+  </button>
+</nav>
+<div class="nav-more-backdrop" id="nav-more-backdrop"></div>
+
+<div class="ac-overlay" id="profile-modal-overlay" onclick="if(event.target===this)closeProfileModal()">
+  <div class="ac-sheet" style="max-width:360px;">
+    <div class="ac-sheet-header">
+      <div class="ac-sheet-title">{{ user.get_full_name|default:user.email }}</div>
+      <div class="ac-sheet-sub">{{ user.rol_visible }}</div>
+    </div>
+    <div class="ac-sheet-body" style="display:flex; flex-direction:column; gap:8px;">
+      <a href="{% url 'inicio' %}" class="ac-btn ac-btn-secondary ac-btn-full"><i class="ti ti-building" aria-hidden="true"></i> Cambiar de obra</a>
+      <button type="button" id="font-size-toggle" class="ac-btn ac-btn-secondary ac-btn-full" onclick="toggleFontSize()" style="display:none;">
+        <i class="ti ti-text-size" aria-hidden="true"></i> <span id="font-size-toggle-label">Agrandar letra</span>
+      </button>
+      <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}
+        <button type="submit" class="ac-btn ac-btn-secondary ac-btn-full" style="color:var(--ac-danger); border-color:var(--ac-danger);"><i class="ti ti-logout" aria-hidden="true"></i> Cerrar sesión</button>
+      </form>
+    </div>
+    <div class="ac-sheet-footer"><button class="ac-sheet-cancel" onclick="closeProfileModal()" style="width:100%;">Cancelar</button></div>
+  </div>
+</div>
+<script>
+(function(){
+  window.openProfileModal = function(){
+    document.getElementById('profile-modal-overlay').classList.add('visible');
+    document.body.style.overflow = 'hidden';
+    actualizarLetra();
+  };
+  window.closeProfileModal = function(){
+    document.getElementById('profile-modal-overlay').classList.remove('visible');
+    document.body.style.overflow = '';
+  };
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeProfileModal(); });
+  function actualizarLetra(){
+    var btn = document.getElementById('font-size-toggle');
+    btn.style.display = window.matchMedia('(max-width: 899px)').matches ? 'flex' : 'none';
+    document.getElementById('font-size-toggle-label').textContent =
+      document.documentElement.classList.contains('font-large') ? 'Volver al tamaño normal' : 'Agrandar letra';
+  }
+  window.toggleFontSize = function(){
+    var activo = document.documentElement.classList.toggle('font-large');
+    try { localStorage.setItem('ac_font_large', activo ? '1' : '0'); } catch(e) {}
+    actualizarLetra();
+  };
+  var toggle = document.getElementById('nav-more-toggle'), nav = document.getElementById('home-nav'), fondo = document.getElementById('nav-more-backdrop');
+  toggle.addEventListener('click', function(){ var a = nav.classList.toggle('is-expanded'); toggle.setAttribute('aria-expanded', a ? 'true' : 'false'); });
+  fondo.addEventListener('click', function(){ nav.classList.remove('is-expanded'); toggle.setAttribute('aria-expanded', 'false'); });
+})();
+</script>

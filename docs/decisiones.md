@@ -40,7 +40,13 @@ Registro de decisiones tomadas al analizar los CCG reales. Si una decisión camb
 - **Otros conceptos** (reajuste de contrato, reajuste mensual, estimación de reajuste, provisiones…): cada obra tiene los suyos. Viven en la web, los edita Novus con historial y el monto se puede escribir como cálculo (=1500000000*0.02, %), igual que en el Excel. Se guardan en cada cierre. Que la web calcule el reajuste de contrato con los EP e IPC (hoja REAJUSTE) queda para después.
 - Carga inicial de obras con RESUMEN: el resultado final de cada mes y los comentarios del mes ("principales variaciones", "notas") quedan en los cierres históricos y como comentarios de obra; los conceptos del mes vigente pasan a la web. Si el RESUMEN suma algo que la web calcula distinto, queda un concepto "Diferencia … con el RESUMEN" a la vista.
 - **Comentarios de obra por mes**, para todas las obras de todas las empresas (solo Novus).
-- Pendiente (Nico y Danilo): historial del resultado en BEFCO, que no tiene hoja RESUMEN.
+- Historial del resultado: LN lo trae de la hoja RESUMEN; BEFCO de las filas "Resultado" y "Venta" que hay sobre cada columna de proyección de la hoja CCG (corregido 10-12-2026: esos datos sí existen; antes se había decidido partir desde el primer cierre en la web).
+- Se muestran **los dos números**: el **resultado** (venta − proyección) y su **variación respecto del mes anterior** (celda BN1 del CCG de BEFCO: resultado actual − resultado del cierre anterior). En LN además el **resultado final** (con imprevistos y otros conceptos) y su variación.
+
+## Pantallas (acordado 10-12-2026)
+- Mismo marco y diseño que Hugin (barra superior, menú, colores Onio, letra Inter Tight, íconos Tabler): LN ya usa Hugin y BEFCO podría usarlo; no deben parecer productos distintos. Contenido del prototipo aprobado con Danilo.
+- "Para revisar en la reunión": comprometido mayor que proyección y SC con saldo bajo (5 %) son alertas; los cambios de proyección desde el último cierre son información (siempre hay cambios), con las 5 cuentas que más cambiaron.
+- El ganado por mes sale del avance de cada partida (BASE/APU) × presupuesto; el gastado, de GASTOS por mes.
 
 ## Identificadores
 - **Gastos:** la clave es el correlativo (`corr`). Debe ser estable entre cargas; si un correlativo se reutiliza con contenido distinto, la carga se **bloquea**. Correlativo vacío también bloquea.

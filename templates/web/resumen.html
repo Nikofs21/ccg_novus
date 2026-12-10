@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load ccg %}
+{% block titulo %}Resumen · {{ obra.nombre }}{% endblock %}
+{% block contenido %}
+<div class="ccg-titulo">{{ obra.nombre }}</div>
+<div class="ccg-subtitulo">Resumen de obra · {{ obra.empresa.nombre }} · {{ obra.codigo }}{% if obra.fecha_termino_estimada %} · término estimado {{ obra.fecha_termino_estimada|date:"m-Y" }}{% endif %} · montos en MM$</div>
+{% include "partials/_carga.html" %}
+{% if not f %}
+  <div class="empty-hint">Esta obra todavía no tiene una carga publicada.</div>
+{% else %}
+<div class="ccg-stats">
+  {% if f.tiene_resultado_final %}
+  <div class="stat-card"><span class="dot {% if f.resultado_final < 0 %}red{% else %}green{% endif %}"></span>
+    <div class="num">{{ f.resultado_final|mm }}</div><div class="label">Resultado final</div>
+    <div class="stat-sub">{% if f.delta_resultado_final is not None %}<span class="{{ f.delta_resultado_final|clase_mejora }}">{{ f.delta_resultado_final|mm_signo }}</span> vs mes anterior{% else %}con imprevistos y otros conceptos{% endif %}</div></div>
+  {% endif %}
+  <div class="stat-card"><span class="dot {% if f.res.resultado_obra < 0 %}red{% else %}green{% endif %}"></span>
+    <div class="num">{{ f.res.resultado_obra|mm }}</div><div class="label">Resultado</div>
+    <div class="stat-sub">venta − proyección{% if f.delta_resultado is not None %} · <span class="{{ f.delta_resultado|clase_mejora }}">{{ f.delta_resultado|mm_signo }}</span> vs mes anterior{% endif %}</div></div>
+  <div class="stat-card"><div class="num">{{ f.res.venta|mm }}</div><div class="label">Venta</div>
+    <div class="stat-sub">ppto + reajuste + adicionales</div></div>
+  <div class="stat-card"><div class="num">{{ f.res.proyeccion_total|mm }}</div><div class="label">Proyección a término</div>
+    <div class="stat-sub">{% if f.total.hay_delta %}<span class="{{ f.total.delta|clase_delta }}">{{ f.total.delta|mm_signo }}</span> vs mes anterior{% else %}&nbsp;{% endif %}</div></div>
+  <div class="stat-card"><div class="num">{{ f.total.comprometido|mm }}</div><div class="label">Comprometido</div><div class="stat-sub">gastado {{ f.total.gastado|mm }}</div></div>
+  <div class="stat-card"><span class="dot {% if f.total.dinero_para_comprar < 0 %}red{% else %}green{% endif %}"></span>
+    <div class="num {% if f.total.dinero_para_comprar < 0 %}neg{% endif %}">{{ f.total.dinero_para_comprar|mm }}</div><div class="label">Dinero para comprar</div><div class="stat-sub">proyección − comprometido</div></div>
+  <div class="stat-card"><div class="num">{{ f.total.ganado|mm }}</div><div class="label">Ganado</div>
+    <div class="stat-sub">{% if hay_ganado %}GAN − GAS acum {{ gan_gas|mm }}{% else %}sin avance mensual en la carga{% endif %}</div></div>
+</div>
+
+<div class="ccg-cols2">
+  <div>
+    <div class="section-title"><span>{% if modo == 'acum' %}GAN − GAS acumulado{% else %}Ganado vs gastado por mes{% endif %}</span></div>
+    <div class="ccg-panel ccg-grafico">
+      <div class="ccg-cabeza">
+        <div class="ccg-leyenda">{% if modo == 'mes' %}<span class="sw ganado"></span> ganado <span class="sw gastado"></span> gastado{% endif %}</div>
+        <div class="ccg-seg">
+          <a href="?{% if request.GET.carga %}carga={{ request.GET.carga }}&{% endif %}grafico=mes" class="{% if modo == 'mes' %}on{% endif %}">Mensual</a>
+          <a href="?{% if request.GET.carga %}carga={{ request.GET.carga }}&{% endif %}grafico=acum" class="{% if modo == 'acum' %}on{% endif %}">Acumulado</a>
+        </div>
+      </div>
+      {{ grafico }}
+      {% if not hay_ganado %}<p class="ccg-muted ccg-small">Esta carga no trae el avance de las partidas, así que el ganado por mes aparece en 0.</p>{% endif %}
+    </div>
+
+    <div class="section-title"><span>Resultado final</span></div>
+    <div class="ccg-panel">
+      <table class="ccg-t ccg-resultado">
+        <tr><td class="l">Venta</td><td>{{ f.res.venta|mm }}</td></tr>
+        <tr><td class="l">− Proyección a término</td><td>{{ f.res.proyeccion_total|mm }}</td></tr>
+        <tr class="sub"><td class="l">Resultado</td><td>{{ f.res.resultado_obra|mm }}</td></tr>
+        {% if f.res.imprevistos %}<tr><td class="l">+ Imprevistos disponibles</td><td>{{ f.res.imprevistos_disponibles|mm }}</td></tr>{% endif %}
+        {% for c in f.conceptos %}<tr><td class="l">+ {{ c.nombre }}{% if c.formula and c.formula|first == '=' %} <span class="ccg-muted ccg-mono">{{ c.formula }}</span>{% endif %}</td><td>{{ c.monto|mm }}</td></tr>{% endfor %}
+        <tr class="tot"><td class="l">Resultado final</td><td>{{ f.resultado_final|mm }}</td></tr>
+        {% if utilidad %}<tr><td class="l ccg-muted">Utilidad de estudio (presupuesto)</td><td class="ccg-muted">{{ utilidad|mm }}</td></tr>
+        <tr><td class="l ccg-muted">Resultado final / utilidad de estudio</td><td class="ccg-muted">{{ f.resultado_final|div_pct:utilidad }}</td></tr>{% endif %}
+      </table>
+    </div>
+  </div>
+
+  <div>
+    <div class="section-title"><span>Para revisar en la reunión</span></div>
+    <a class="ccg-panel ccg-alerta w" href="{% url 'cuentas' obra.pk %}?alerta=neg"><span class="n">{{ neg|length }}</span>
+      <span><div class="ccg-panel-t">Comprometido mayor que proyección</div><div class="ccg-muted ccg-small">{% if neg %}Mayor: {{ neg.0.nombre }} ({{ neg.0.valores.dinero_para_comprar|mm }}){% else %}Ninguna cuenta{% endif %}</div></span></a>
+    <a class="ccg-panel ccg-alerta m" href="{% url 'cuentas' obra.pk %}?alerta=low"><span class="n">{{ low|length }}</span>
+      <span><div class="ccg-panel-t">Subcontratos con saldo bajo</div><div class="ccg-muted ccg-small">saldo bajo el 5 % del contrato</div></span></a>
+    <div class="ccg-panel">
+      <div class="ccg-panel-t">Cambios de proyección desde el cierre{% if f.ultimo_cierre %} {{ f.ultimo_cierre.periodo|date:"m-Y" }}{% endif %}</div>
+      {% if top_cambios %}
+        <div class="ccg-muted ccg-small">{{ n_cambios }} cuenta{{ n_cambios|pluralize }} · total <span class="{{ total_cambios|clase_delta }}">{{ total_cambios|mm_signo }}</span></div>
+        <ul class="ccg-lista">{% for x in top_cambios %}<li><span>{{ x.nombre }}</span><span class="{{ x.delta|clase_delta }}">{{ x.delta|mm_signo }}</span></li>{% endfor %}</ul>
+        <a href="{% url 'cuentas' obra.pk %}?alerta=chg" class="ccg-small">Ver todas →</a>
+      {% elif f.ultimo_cierre %}<div class="ccg-muted ccg-small">Sin cambios.</div>
+      {% else %}<div class="ccg-muted ccg-small">Todavía no hay cierres.</div>{% endif %}
+    </div>
+    <div class="ccg-panel">
+      <div class="ccg-panel-t">Resultado final por cierre</div>
+      {% if n_cierres %}
+        <div class="ccg-serie">{{ serie_resultado }}</div>
+        <div class="ccg-small ccg-muted ccg-ext"><span>{{ primer_cierre }}</span><span>actual</span></div>
+      {% else %}<div class="ccg-muted ccg-small">El historial parte con el primer cierre en la web.</div>{% endif %}
+    </div>
+    <div class="section-title"><span>Comentarios de la obra</span></div>
+    <div class="ccg-panel">
+      {% for c in comentarios %}<div class="ccg-coment"><div class="ccg-small ccg-muted">{{ c.periodo|date:"m-Y" }}</div><div>{{ c.texto|linebreaksbr }}</div></div>
+      {% empty %}<div class="ccg-muted ccg-small">Sin comentarios.</div>{% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="section-title"><span>Por familia</span></div>
+<div class="ccg-tw"><table class="ccg-t">
+  <thead><tr><th class="l">Familia</th><th>Ppto + reaj + adic</th><th>Gastado</th><th>Comprometido</th><th>Proyección</th><th>Δ cierre ant.</th><th>Dinero p/ comprar</th><th>Resultado</th><th>Alertas</th></tr></thead>
+  <tbody>
+  {% for t in f.familias %}
+    <tr class="click" onclick="location.href='{% url 'cuentas' obra.pk %}?fam={{ t.nombre|urlencode }}'"><td class="l">{{ t.nombre }}</td><td>{{ t.venta|mm }}</td><td>{{ t.gastado|mm }}</td><td>{{ t.comprometido|mm }}</td>
+      <td class="b">{{ t.proyeccion|mm }}</td><td class="{{ t.delta|clase_delta }}">{% if t.hay_delta %}{{ t.delta|mm_signo }}{% else %}—{% endif %}</td>
+      <td class="{% if t.dinero_para_comprar < 0 %}neg{% endif %}">{{ t.dinero_para_comprar|mm }}</td><td>{{ t.resultado|mm }}</td>
+      <td>{% if t.neg %}<span class="neg">{{ t.neg }}</span>{% endif %}</td></tr>
+  {% endfor %}
+    <tr class="tot"><td class="l">Total cuentas de costo</td><td>{{ f.total.venta|mm }}</td><td>{{ f.total.gastado|mm }}</td><td>{{ f.total.comprometido|mm }}</td>
+      <td>{{ f.total.proyeccion|mm }}</td><td class="{{ f.total.delta|clase_delta }}">{% if f.total.hay_delta %}{{ f.total.delta|mm_signo }}{% else %}—{% endif %}</td>
+      <td>{{ f.total.dinero_para_comprar|mm }}</td><td>{{ f.total.resultado|mm }}</td><td></td></tr>
+  </tbody>
+</table></div>
+{% endif %}
+{% endblock %}

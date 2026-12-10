@@ -145,7 +145,7 @@ def importar_carga_inicial(archivo, obra, usuario):
         n_historicos = obra.cierres.filter(historico=True).count()
     val.append(('info', '', f'{len(set(vigente) | set(detalle) | set(directo))} proyecciones creadas '
                             f'({len(detalle)} con hojita, el resto con monto directo), {n_historicos} cierres históricos'
-                            f'{", resultado final del RESUMEN" if res_mes else ""}{f" y {len(comentarios)} comentarios de obra" if comentarios else ""}'))
+                            f'{", resultado de cada mes" if res_mes else ""}{f" y {len(comentarios)} comentarios de obra" if comentarios else ""}'))
     return Resultado(obra.cargas.filter(estado=Carga.Estado.PUBLICADA).first(), val)
 
 

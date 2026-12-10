@@ -1,0 +1,127 @@
+/* CCG Novus: lo propio de esta app (indicadores, tablas de montos, gráficos) en el lenguaje visual Onio de Hugin
+   (dashboard.css): tarjetas grises redondeadas, títulos de sección livianos, tarjetas blancas con borde suave.
+   Mismo corte de pantalla que Hugin: 900px. */
+
+.ccg-muted { color: var(--muted); }
+.ccg-small { font-size: 12.5px; }
+.ccg-mono { font-family: var(--font-mono); font-size: 12px; }
+.neg { color: var(--ac-danger); }
+.pos { color: #16a34a; }
+.b { font-weight: 600; }
+.home-body a { color: var(--login-blue); }
+.nav-item i { font-size: 22px; color: var(--muted); }
+.nav-item.active i { color: var(--login-blue); }
+
+/* Título de la pantalla (como .dash-site-title de Hugin, pero visible también en celular) */
+.ccg-titulo { font-family: var(--font-brand); font-weight: 400; font-size: 24px; color: #202137; letter-spacing: -0.01em; margin: 4px 0 2px; }
+.ccg-subtitulo { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+
+/* Barra de la carga visible */
+.ccg-carga { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: 12px; background: #f3f5f7; font-size: 12.5px; color: var(--ink-soft); margin-bottom: 18px; }
+.ccg-carga i { margin-right: 4px; }
+.ccg-carga.borrador { background: var(--ac-warn-bg); color: var(--ac-warn-text); }
+.ccg-carga select { font: inherit; padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 999px; background: #fff; }
+
+/* Indicadores (stat-card de Hugin) */
+.ccg-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
+.ccg-stats .stat-card { min-width: 0; }
+.ccg-stats .stat-card .num { font-variant-numeric: tabular-nums; font-size: 26px; white-space: nowrap; }
+.ccg-stats .stat-card .num.neg { color: var(--ac-danger); }
+.stat-sub .neg { color: var(--ac-danger); } .stat-sub .pos { color: #16a34a; }
+
+/* Tarjeta blanca (como .info-card / .job-card de Hugin) */
+.ccg-panel { background: var(--ac-white); border: 1px solid var(--card-border); border-radius: 16px; padding: 14px; min-width: 0; }
+.ccg-panel + .ccg-panel { margin-top: 10px; }
+.ccg-panel-t { font-family: var(--font-brand); font-size: 15px; color: var(--ink); margin-bottom: 4px; }
+.ccg-cols2 { display: flex; flex-direction: column; gap: 0; }
+.ccg-cols2 > div { min-width: 0; }
+.ccg-seg { display: inline-flex; background: #f3f5f7; border-radius: 999px; padding: 3px; }
+.ccg-seg a { padding: 5px 12px; font-size: 12.5px; color: var(--ink-soft) !important; text-decoration: none; border-radius: 999px; }
+.ccg-seg a.on { background: #fff; color: var(--ink) !important; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.ccg-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+
+/* Gráficos */
+.ccg-grafico svg { width: 100%; height: auto; display: block; }
+.g-grid { stroke: #eef0f3; stroke-width: 1; }
+.g-eje { font-size: 10px; fill: var(--muted); font-family: var(--font-brand); }
+.g-ganado { fill: var(--login-blue); }
+.g-gastado { fill: #b9c6fd; }
+.g-area { fill: var(--ac-blue-soft); }
+.g-linea { fill: none; stroke: var(--login-blue); stroke-width: 2; }
+.g-punto { fill: var(--login-blue); }
+.g-hist { fill: #dfe2ea; }
+.g-neg { fill: #f9d2d1; }
+.g-actual { fill: #202137; }
+.ccg-leyenda { font-size: 12px; color: var(--muted); }
+.ccg-leyenda .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: -1px; }
+.ccg-leyenda .sw.ganado { background: var(--login-blue); margin-left: 0; }
+.ccg-leyenda .sw.gastado { background: #b9c6fd; }
+.ccg-serie svg { width: 100%; height: 64px; display: block; }
+.ccg-ext { display: flex; justify-content: space-between; margin-top: 4px; }
+
+/* Para revisar */
+.ccg-alerta { display: flex; gap: 12px; align-items: center; text-decoration: none; color: var(--ink) !important; }
+.ccg-alerta:hover .ccg-panel-t { text-decoration: underline; }
+.ccg-alerta .n { min-width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-family: var(--font-brand); font-size: 16px; }
+.ccg-alerta.w .n { background: var(--ac-danger-bg); color: var(--ac-danger); }
+.ccg-alerta.m .n { background: var(--ac-warn-bg); color: #b45309; }
+.ccg-lista { list-style: none; margin: 8px 0; }
+.ccg-lista li { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 0; border-bottom: 1px solid #f1f2f5; }
+.ccg-lista li:last-child { border-bottom: 0; }
+.ccg-lista li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); }
+.ccg-coment { padding: 8px 0; border-bottom: 1px solid #f1f2f5; font-size: 13px; color: var(--ink-soft); }
+.ccg-coment:last-child { border-bottom: 0; }
+
+/* Tablas de montos */
+.ccg-tw { overflow-x: auto; border: 1px solid var(--card-border); border-radius: 16px; background: var(--ac-white); }
+.ccg-t { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ccg-t th { font-size: 11.5px; font-weight: 500; color: var(--muted); text-align: right; padding: 10px 12px;
+  border-bottom: 1px solid var(--card-border); white-space: nowrap; background: #fbfbfc; position: sticky; top: 0; }
+.ccg-t td { text-align: right; padding: 8px 12px; border-bottom: 1px solid #f1f2f5; white-space: nowrap; color: var(--ink); }
+.ccg-t .l { text-align: left; }
+.ccg-t td.l { white-space: normal; }
+.ccg-t tr:last-child td { border-bottom: 0; }
+.ccg-t tr.click { cursor: pointer; }
+.ccg-t tr.click:hover td { background: #f7f8fa; }
+.ccg-t tr.tot td { font-weight: 600; border-top: 1px solid var(--card-border); background: #fbfbfc; }
+.ccg-t tr.sub td { font-weight: 600; }
+.ccg-t tr.fam td { background: #f3f5f7; font-weight: 600; color: var(--ink-soft); }
+.ccg-t tr.alerta td:first-child { box-shadow: inset 3px 0 0 var(--ac-danger); }
+.ccg-resultado { font-size: 13.5px; }
+.ccg-resultado td { padding: 7px 2px; }
+
+/* Inicio: una tarjeta por obra */
+.ccg-obras { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.ccg-obra { display: block; text-decoration: none; color: var(--ink) !important; }
+.ccg-obra:hover { border-color: #c9d2fb; }
+.ccg-obra h3 { font-family: var(--font-brand); font-size: 16px; font-weight: 400; margin-bottom: 2px; }
+.ccg-obra-kpi { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 2px; }
+.ccg-obra-valor { font-family: var(--font-brand); font-size: 26px; font-variant-numeric: tabular-nums; }
+
+/* Filtros de cuentas */
+.ccg-filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.ccg-filtros input, .ccg-filtros select { font: inherit; font-size: 13.5px; padding: 9px 14px; border: 1px solid var(--card-border);
+  border-radius: 999px; background: #fff; color: var(--ink); min-width: 0; }
+.ccg-filtros input { flex: 1 1 200px; }
+.ccg-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.ccg-chip { font-size: 12.5px; padding: 6px 12px; border-radius: 999px; background: #f3f5f7; color: var(--ink-soft) !important; text-decoration: none; }
+.ccg-chip.on { background: var(--ac-blue-soft); color: var(--login-blue) !important; }
+.ccg-cols { position: relative; }
+.ccg-cols summary { list-style: none; cursor: pointer; font-size: 12.5px; padding: 6px 12px; border-radius: 999px; background: #f3f5f7; color: var(--ink-soft); }
+.ccg-cols-menu { position: absolute; right: 0; top: 115%; z-index: 20; background: #fff; border: 1px solid var(--card-border);
+  border-radius: 14px; box-shadow: var(--shadow-md); padding: 10px 14px; display: grid; gap: 6px; min-width: 200px; font-size: 13px; }
+
+@media (min-width: 600px) {
+  .ccg-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ccg-obras { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 900px) {
+  .ccg-titulo { font-size: 32px; margin: 36px 0 4px; }
+  .ccg-subtitulo { margin-bottom: 22px; }
+  .ccg-stats { gap: 16px; margin-bottom: 12px; }
+  .ccg-stats .stat-card .num { font-size: 32px; }
+  .ccg-cols2 { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+  .ccg-obras { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+}
+

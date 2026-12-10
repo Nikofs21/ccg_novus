@@ -32,8 +32,8 @@ AFECTA_FUERA = {'ejecutado': 1, 'comprometido': 1, 'gastado': 1, 'dinero_para_co
 def leer_filas(ruta, hoja):
     wb = openpyxl.load_workbook(ruta, read_only=True, data_only=True)
     it = wb[hoja].iter_rows(values_only=True)
-    enc = next(it)
-    filas = [dict(zip(enc, r)) for r in it if r and r[0] is not None]
+    enc = next(it, None)
+    filas = [dict(zip(enc, r)) for r in it if r and r[0] is not None] if enc else []
     wb.close()
     return filas
 

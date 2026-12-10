@@ -1,0 +1,18 @@
+{% comment %} Carga que se está viendo; Novus puede elegir un borrador {% endcomment %}
+{% if carga %}
+<div class="ccg-carga {% if f.es_borrador %}borrador{% endif %}">
+  <span><i class="ti ti-file-spreadsheet"></i>
+    {% if f.es_borrador %}<b>Borrador</b> (el cliente aún no lo ve) · {% endif %}
+    Datos al <b>{{ carga.fecha_corte|date:"d-m-Y" }}</b> · mes cerrado {{ carga.mes_cerrado|date:"m-Y"|default:"—" }}
+    {% if f.ultimo_cierre %} · último cierre {{ f.ultimo_cierre.periodo|date:"m-Y" }}{% endif %}
+  </span>
+  {% if borradores %}
+    <form method="get">
+      <select name="carga" onchange="this.form.submit()" aria-label="Carga a ver">
+        <option value="">Publicada</option>
+        {% for b in borradores %}<option value="{{ b.pk }}" {% if b.pk == carga.pk %}selected{% endif %}>Borrador {{ b.fecha_corte|date:"d-m-Y" }}</option>{% endfor %}
+      </select>
+    </form>
+  {% endif %}
+</div>
+{% endif %}

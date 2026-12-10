@@ -16,4 +16,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('cuentas/', include('allauth.urls')),
     path('', views.inicio, name='inicio'),
+    path('obras/<int:obra_id>/', views.resumen, name='resumen'),
+    path('obras/<int:obra_id>/cuentas/', views.cuentas, name='cuentas'),
 ]
