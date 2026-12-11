@@ -5,11 +5,13 @@ Proyecto de Nico (Novus, consultora de control de costos de obra, con su socio D
 ## Reglas de trabajo
 - Compañero de desarrollo, no ejecutor: si algo parece incorrecto, incompleto o riesgoso, decirlo y argumentar. Sin frases de validación automática.
 - Si Nico corrige algo, evaluar la corrección; no cambiar de postura solo porque lo dijo.
-- Toda funcionalidad se conversa y se acuerda **antes** de escribir código. Nada se implementa sin acuerdo explícito.
+- Toda funcionalidad se conversa y se acuerda **antes** de escribir código. Una vez confirmada, Claude hace todo lo necesario (código, migraciones, tests, documentación). Lo que Nico no comenta de una propuesta, lo aprueba.
 - Si algo es ambiguo, preguntar; si se asume algo, decirlo.
 - Avisar si un pedido choca con algo ya acordado.
-- Claude edita directo en esta carpeta **con visto bueno previo**; Nico revisa el diff, prueba y hace commit/push. Claude no hace commit ni push.
-- Un cambio lógico por commit, mensaje en español.
+- Nada se entrega sin correr los tests (`python manage.py test`), incluido el cuadre contra los CCG reales. Si un cambio rompe el cuadre, no está terminado.
+- Claude hace los commits (un cambio lógico por commit, mensaje en español, escrito en un archivo y con `git commit -F`, porque PowerShell 5.1 rompe las comillas) y puede hacer push mientras el proyecto esté solo en local. Al pasar a Railway, se revisa esta regla.
+- Al cerrar una etapa o tomar una decisión, actualizar `docs/decisiones.md`.
+- Hugin (`ac_system`) es **solo lectura**: se consulta como referencia, nunca se modifica.
 - No tocar archivos ni partes fuera del alcance acordado.
 - Respuestas en español, directas. Con alternativas: presentarlas y recomendar una.
 - Nunca pedir ni manejar contraseñas o credenciales. Nunca subir datos de clientes (repo público).

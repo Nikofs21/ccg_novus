@@ -2,6 +2,11 @@
 
 Registro de decisiones tomadas al analizar los CCG reales. Si una decisión cambia, se actualiza aquí con fecha.
 
+## Prioridades y alcance (acordado 11-12-2026)
+- Objetivo: que la obra interactúe con Novus solo por la web (dejar de ser "los asesores del Excel" y de mandar archivos de ida y vuelta). El Excel sigue para control interno de Novus.
+- **"Igual que el CCG" = la misma información y los mismos números, no la misma forma.** Se muestra mejor que en Excel, pero lo que las constructoras reconocen se mantiene parecido: la hojita de proyección se ve como en el Excel (prototipo) y **le faltan las partidas del presupuesto de la cuenta** al lado, como en las hojas de proyección del CCG.
+- **Día 1:** pasar del CCG "normal" (actualizado a mano) al CCG de carga y a la web, para BEFCO y LN. La actualización automática del CCG (HT → CCG) es para ganar tiempo; Nico puede seguir haciéndola a mano.
+
 ## Producto
 - La web reemplaza el envío del Excel CCG a los clientes; la obra solo ve la web. Solo Novus exporta, y solo valores (se protege la lógica de cálculo y los registros).
 - **Proyecciones:** las decide y edita principalmente la **obra** (administrador de obra), por líneas como la "hojita" de proyección de cada cuenta del CCG (cantidad × precio, total en vivo). Novus también puede editar (ajustes menores, o en pantalla compartida durante la reunión). Cada cambio queda en historial (valor anterior, quién, cuándo, motivo opcional). Solo Novus cierra un período.
@@ -73,3 +78,7 @@ Registro de decisiones tomadas al analizar los CCG reales. Si una decisión camb
 - Recepciones sin OC que se anulan entre sí entran con "-" si son nuevas.
 - Controles que detienen la actualización: cobertura (>1% de lo ya cargado ausente en la HT), filas duplicadas en mov bdga, hojas o encabezados faltantes. Aviso si lo nuevo supera 3× el promedio mensual.
 - LN: en el libro mayor, lo que da #N/D al buscar contra el libro anterior es lo nuevo a revisar; "k" = ya cargado.
+- **Verificación 11-12-2026** (casos de prueba BEFCO 371 y 374, contra la actualización a mano): HT generada idéntica a la HT Novus; ROC y SUB idénticos (las líneas nuevas quedan #N/D para codificar); GASTOS igual salvo EP VARIOS (a mano, como está acordado). El script además evitó dos errores del proceso manual (correlativos repetidos y una recepción omitida). CCG real de Lira 11-12 → carga: diferencia 0 en los 13 indicadores.
+- Saldo de SUB (col AC) escrito a mano: el script lo conserva **en su misma línea (por clave)** y lo lista en pendientes ("SUB saldo a mano"). A mano quedaba en la misma fila y caía sobre otra línea al entrar líneas nuevas.
+- Recepción + contrapartida cuya OC + código no está en ROC y que suman 0: el script las pasa a "-", como Nico. Las que no se anulan siguen en pendientes para corregir la OC.
+- Los scripts necesitan openpyxl y lxml (`_scripts/requirements.txt`); entorno en `C:\Users\nikof\.venvs\scripts-novus`, fuera de OneDrive.
