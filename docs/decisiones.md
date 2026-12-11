@@ -82,3 +82,4 @@ Registro de decisiones tomadas al analizar los CCG reales. Si una decisión camb
 - Saldo de SUB (col AC) escrito a mano: el script lo conserva **en su misma línea (por clave)** y lo lista en pendientes ("SUB saldo a mano"). A mano quedaba en la misma fila y caía sobre otra línea al entrar líneas nuevas.
 - Recepción + contrapartida cuya OC + código no está en ROC y que suman 0: el script las pasa a "-", como Nico. Las que no se anulan siguen en pendientes para corregir la OC.
 - Los scripts necesitan openpyxl y lxml (`_scripts/requirements.txt`); el entorno de Python va fuera de OneDrive (instrucciones en ese archivo).
+- **Pendiente (al final del proyecto):** los scripts de automatización se mueven a una carpeta fija desde donde Bifrost (programa de Nico) los ejecuta con un clic. Se define cuando se sepa de dónde los tomará Bifrost.
