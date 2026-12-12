@@ -43,6 +43,8 @@ fila_base (clave) · corr_partida · codigo · descripcion · unidad · cantidad
 
 Partidas abiertas: si un correlativo se repite, el primero conserva su número y los siguientes van como 315.1, 315.2 (aviso para corregirlo también en el CCG).
 
+Opcionales (agregado 12-12-2026; BASE de BEFCO y LN): etapa · subetapa · partida · unidad_partida · cantidad_partida. Agrupan las partidas en la ficha de cuenta como la tabla de la hojita de proyección. La cantidad y unidad de la partida (968 m3 de muro) no son las del insumo (1.016,4 m3 de hormigón). Sin estas columnas la ficha muestra los insumos sin agrupar. No intervienen en el cálculo.
+
 ### avance (BASE columnas "% AAAA-MM", acumulado)
 corr_partida · fila_base · periodo (F) · avance_acumulado (N)
 
@@ -100,8 +102,9 @@ nivel · hoja · detalle
 
 ## Archivo de carga inicial (una vez por obra existente)
 - **proyecciones_historicas:** cc · periodo (F) · proyeccion (N) · vigente (sí/no)
-- **proyeccion_lineas:** cc · origen · seccion · descripcion · unidad · cantidad (N) · precio_unitario (N) · total (N) · formula_excel
+- **proyeccion_lineas:** cc · origen · seccion · descripcion · unidad · cantidad (N) · precio_unitario (N) · total (N) · formula_excel · formula_cantidad · formula_precio
   - Hojas con precios en UF se convierten a pesos línea por línea. Si el detalle no suma lo del CCG se agrega una línea "Diferencia para cuadrar".
+  - formula_cantidad / formula_precio (opcionales, agregado 12-12-2026): el cálculo escrito en la celda de la hojita, solo si es con números (`=2.24*41000`; no `=2351-D12`). Va **sin "="** y **con coma decimal** (`2,24*41000`), porque en la web el punto separa miles. La web lo guarda solo si da exactamente el valor de la celda; si no, entra el valor y se avisa.
 - **resumen_mensual** (opcional, obras con hoja RESUMEN; agregado 10-12-2026): periodo (F) · orden (N) · concepto · tipo (venta / gastos / resultado / imprevistos / otro / resultado_final) · monto (N) · formula (solo si es un cálculo con números, sin "=").
 - **comentarios_obra** (opcional; agregado 10-12-2026): periodo (F) · texto.
 

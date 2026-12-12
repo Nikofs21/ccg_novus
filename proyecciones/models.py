@@ -12,6 +12,7 @@ from obras.models import Cuenta, Obra
 class Proyeccion(models.Model):
     cuenta = models.OneToOneField(Cuenta, on_delete=models.CASCADE, related_name='proyeccion')
     monto_directo = models.FloatField(default=0)
+    formula_monto = models.TextField(blank=True, default='', help_text='Cálculo con que se escribió el monto directo (ej. =1500000+2300000)')
     total = models.FloatField(default=0, help_text='Suma de las líneas si hay; si no, el monto directo (guardado para consultas)')
     version = models.PositiveIntegerField(default=0, help_text='Sube con cada guardado; detecta ediciones simultáneas')
     actualizada_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
@@ -33,6 +34,8 @@ class LineaProyeccion(models.Model):
     unidad = models.CharField(max_length=30, blank=True, default='')
     cantidad = models.FloatField(default=0)
     precio_unitario = models.FloatField(default=0)
+    formula_cantidad = models.TextField(blank=True, default='', help_text='Cálculo con que se escribió la cantidad (ej. =2351-491)')
+    formula_precio = models.TextField(blank=True, default='', help_text='Cálculo con que se escribió el precio (ej. =2,24*41000)')
     origen = models.TextField(blank=True, default='', help_text='De dónde vino la línea en la carga inicial (ej. "hoja M.03.02.01")')
 
     class Meta:
@@ -60,6 +63,8 @@ class CambioProyeccion(models.Model):
     total_nuevo = models.FloatField(default=0)
     monto_directo_anterior = models.FloatField(default=0)
     monto_directo_nuevo = models.FloatField(default=0)
+    formula_monto_anterior = models.TextField(blank=True, default='')
+    formula_monto_nuevo = models.TextField(blank=True, default='')
     lineas_antes = models.JSONField(default=list)
     lineas_despues = models.JSONField(default=list)
     motivo = models.TextField(blank=True, default='')

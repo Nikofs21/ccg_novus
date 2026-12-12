@@ -255,3 +255,67 @@ class CargaInicialTest(Base):
         res = importar(ct.archivo(h), self.obra, self.novus)
         self.assertIn('cuentas con proyección que no vienen en esta carga (la proyección se mantiene): M.02 $4.000',
                       ' '.join(t for _, _, t in res.validaciones))
+
+
+class FormulasTest(Base):
+    """Cantidad, precio y monto directo escritos como cálculo, igual que en el Excel. El valor lo calcula el servidor."""
+
+    def test_numeros_como_se_escriben_en_chile(self):
+        for texto, valor in (('1.860', 1860), ('1.860,5', 1860.5), ('2,24', 2.24), ('2.24', 2.24), ('08', 8), ('=2,24*41000', 2.24 * 41000),
+                             ('=(8*7,1*1,6)*1,4', (8 * 7.1 * 1.6) * 1.4), ('50%*1.000', 500), ('-5', -5), ('', 0)):
+            self.assertEqual(s.evaluar_formula(texto), valor, texto)
+        for malo in ('1,234,5', '2**3', '2//3', '1/0', '2(3)', 'abc', '1e5', '12,', '=5%%'):
+            with self.assertRaises(s.ErrorProyeccion, msg=malo):
+                s.evaluar_formula(malo)
+
+    def test_que_es_un_calculo(self):
+        self.assertEqual([s.es_calculo(x) for x in ('1.860', '-5', '=1500', '=2,24*41000', '2351-491', '5%')],
+                         [False, False, False, True, True, True])
+        self.assertEqual(s.valor_y_formula('2,24*41000'), (2.24 * 41000, '=2,24*41000'))
+        self.assertEqual(s.valor_y_formula('1.860'), (1860, ''))
+
+    def test_lineas_con_calculo(self):
+        li = dict(self.linea(999, 999), formula_cantidad='2351-491', formula_precio='=1,94*41500')
+        p = s.guardar_proyeccion(self.m01, self.admin, 0, [li], version=0)
+        g = p.lineas.get()
+        # el valor sale del cálculo, no del número que venía
+        self.assertEqual((g.cantidad, g.precio_unitario, g.formula_cantidad, g.formula_precio), (1860, 1.94 * 41500, '=2351-491', '=1,94*41500'))
+        self.assertEqual(p.total, 1860 * (1.94 * 41500))
+        self.assertEqual(p.cambios.get().lineas_despues[0]['formula_precio'], '=1,94*41500')
+        with self.assertRaises(s.ErrorProyeccion):
+            s.guardar_proyeccion(self.m01, self.admin, 0, [dict(li, formula_cantidad='2**3')], version=p.version)
+
+    def test_monto_directo_con_calculo(self):
+        p = s.guardar_proyeccion(self.m02, self.admin, 1, [], version=0, formula_monto='58.174.850+5.000.000')
+        self.assertEqual((p.total, p.formula_monto), (63174850, '=58.174.850+5.000.000'))
+        p = s.guardar_proyeccion(self.m02, self.admin, 63174850, [], version=p.version)  # mismo monto, sin cálculo: es un cambio
+        self.assertEqual(p.formula_monto, '')
+        c = p.cambios.first()
+        self.assertEqual((c.formula_monto_anterior, c.formula_monto_nuevo), ('=58.174.850+5.000.000', ''))
+
+    def test_carga_inicial_trae_los_calculos_que_calzan(self):
+        from .carga_inicial import _formula_que_calza, _suma_como_formula
+        descartadas = []
+        self.assertEqual(_formula_que_calza('1,94*41500', 80510.0, 'x', descartadas), '=1,94*41500')
+        self.assertEqual(_formula_que_calza('1,94*41500', 80511.0, 'y', descartadas), '')
+        self.assertEqual(descartadas, ['y (=1,94*41500)'])
+        self.assertEqual(_suma_como_formula([58174850, 5000000.5, -20]), '58174850+5000000,5-20')
+        hojas = {
+            'proyecciones_historicas': (['cc', 'periodo', 'proyeccion', 'vigente'], [['M.01', D(2026, 11, 1), 30000, 'sí'],
+                                                                                    ['M.02', D(2026, 11, 1), 4000.5, 'sí']]),
+            'proyeccion_lineas': (['cc', 'origen', 'seccion', 'descripcion', 'unidad', 'cantidad', 'precio_unitario', 'total',
+                                   'formula_excel', 'formula_cantidad', 'formula_precio'],
+                                  [['M.01', 'hoja M.01', 'Hormigón', 'H30', 'm3', 10, 2500, 25000, None, '4+6', '2,5*1000'],
+                                   ['M.01', 'hoja M.01', 'Hormigón', 'Bombeo', 'gl', 1, 5000, 5000, None, None, '5000*2'],  # no calza
+                                   ['M.02', 'suma escrita en CCG', 'Detalle', None, 'gl', 1, 3000, 3000, None, None, None],
+                                   ['M.02', 'suma escrita en CCG', 'Detalle', None, 'gl', 1, 1000.5, 1000.5, None, None, None]]),
+        }
+        res = importar_carga_inicial(ct.archivo(hojas), self.obra, self.novus)
+        self.assertFalse(res.bloqueada, res.validaciones)
+        self.assertIn('1 cálculos que no dan el valor de la celda', ' '.join(t for _, _, t in res.validaciones))
+        h30, bombeo = self.m01.proyeccion.lineas.all()
+        self.assertEqual((h30.formula_cantidad, h30.formula_precio, bombeo.formula_precio, bombeo.precio_unitario),
+                         ('=4+6', '=2,5*1000', '', 5000))
+        p2 = self.m02.proyeccion
+        self.assertEqual((p2.monto_directo, p2.formula_monto), (4000.5, '=3000+1000,5'))
+        self.assertEqual(s.vigentes(self.obra), {'M.01': 30000, 'M.02': 4000.5})

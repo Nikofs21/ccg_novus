@@ -127,6 +127,13 @@ class PartidaPresupuesto(DetalleCarga):
     presupuesto_uf = _numero()
     ganado = _numero()
     cc = _cuenta()
+    # agrupación de la tabla de partidas de la hojita (opcionales; el BASE de BEFCO y LN las tiene). La cantidad y unidad
+    # de la partida no son las del insumo: 968 m3 de muro llevan 1.016,4 m3 de hormigón.
+    etapa = _texto()
+    subetapa = _texto()
+    partida = _texto()
+    unidad_partida = _texto()
+    cantidad_partida = _numero()
 
     class Meta:
         verbose_name = 'Partida de presupuesto'

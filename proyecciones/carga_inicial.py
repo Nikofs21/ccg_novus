@@ -23,7 +23,7 @@ from cargas.importador import Resultado, a_cuenta, a_fecha, a_numero, a_texto, l
 from cargas.models import Carga
 
 from .models import CambioProyeccion, Cierre, CierreCuenta, Comentario, Proyeccion
-from .servicios import guardar_concepto, guardar_proyeccion, vigentes
+from .servicios import ErrorProyeccion, evaluar_formula, guardar_concepto, guardar_proyeccion, vigentes
 
 TOL_RESUMEN = 1000.0  # diferencias de redondeo del RESUMEN (montos de miles de millones)
 ORIGEN_VALOR, ORIGEN_SUMA = 'valor del CCG', 'suma escrita en CCG'  # entran como monto directo
@@ -80,6 +80,7 @@ def importar_carga_inicial(archivo, obra, usuario):
         elif periodo:
             por_mes[periodo.replace(day=1)][cc] = por_mes[periodo.replace(day=1)].get(cc, 0) + monto
     detalle, directo, sumas = collections.defaultdict(list), collections.defaultdict(float), collections.defaultdict(list)
+    formulas_descartadas = []
     for i, d in enumerate(lineas, start=2):
         try:
             cc = a_cuenta(d['cc'])
@@ -88,6 +89,8 @@ def importar_carga_inicial(archivo, obra, usuario):
         except ValueError:
             malos.append(f'líneas {i}')
             continue
+        for campo, fc in (('cantidad', 'formula_cantidad'), ('precio_unitario', 'formula_precio')):
+            li[fc] = _formula_que_calza(d.get(fc), li[campo], f'{cc} fila {i}', formulas_descartadas)
         if li['origen'] in (ORIGEN_VALOR, ORIGEN_SUMA):
             directo[cc] += li['cantidad'] * li['precio_unitario']
             if li['origen'] == ORIGEN_SUMA:
@@ -96,6 +99,9 @@ def importar_carga_inicial(archivo, obra, usuario):
             detalle[cc].append(li)
     if malos:
         val.append(('bloquea', '', f'valores que no son número o fecha en las filas {lista(malos)}'))
+    if formulas_descartadas:
+        val.append(('aviso', 'proyeccion_lineas', f'{len(formulas_descartadas)} cálculos que no dan el valor de la celda; la línea entra '
+                                                  f'con el valor, sin el cálculo: {lista(formulas_descartadas)}'))
     todas = set(vigente) | set(detalle) | set(directo) | {cc for m in por_mes.values() for cc in m}
     fuera = sorted(cc for cc in todas if cc not in cuentas)
     if fuera:
@@ -123,10 +129,12 @@ def importar_carga_inicial(archivo, obra, usuario):
     with transaction.atomic():
         for cc in sorted(set(vigente) | set(detalle) | set(directo)):
             motivo = 'Proyección traída del CCG'
+            formula = ''
             if cc in sumas:
                 motivo += ' (suma escrita en la celda: =' + '+'.join(_numero(x) for x in sumas[cc]) + ')'
+                formula = _formula_que_calza(_suma_como_formula(sumas[cc]), directo[cc], cc, [])
             guardar_proyeccion(cuentas[cc], usuario, directo.get(cc, 0), detalle.get(cc, []), None,
-                               motivo=motivo, origen=CambioProyeccion.Origen.CARGA_INICIAL)
+                               motivo=motivo, origen=CambioProyeccion.Origen.CARGA_INICIAL, formula_monto=formula)
         cierres = {}
         for periodo, montos in sorted(por_mes.items()):
             cierres[periodo] = cierre = Cierre.objects.create(obra=obra, periodo=periodo, historico=True, cerrado_por=usuario)
@@ -182,6 +190,32 @@ def _conceptos_vigentes(obra, usuario, filas, val):
     if abs(excel_rf - web_rf) > TOL_RESUMEN:
         val.append(('aviso', 'resumen_mensual', f'el resultado final del RESUMEN ({pesos(excel_rf)}) no es la suma de sus filas; '
                                                 f'la web calcula {pesos(web_rf)}'))
+
+
+def _formula_que_calza(texto, valor, donde, descartadas):
+    """El cálculo de una celda (sin "=", con coma decimal, como lo escribe el generador) solo si da exactamente el valor
+    de la celda; si no, se descarta (el valor manda) y se anota en `descartadas`."""
+    formula = _con_igual(a_texto(texto))
+    if not formula:
+        return ''
+    try:
+        ok = abs(evaluar_formula(formula) - valor) <= 1e-9 * max(1.0, abs(valor))
+    except ErrorProyeccion:
+        ok = False
+    if not ok:
+        descartadas.append(f'{donde} ({formula})')
+        return ''
+    return formula
+
+
+def _suma_como_formula(terminos):
+    """[58174850, 5000000.5] -> "58174850+5000000,5" (coma decimal, como en la web)."""
+    out = ''
+    for x in terminos:
+        s = repr(float(x)).rstrip('0').rstrip('.') if not float(x).is_integer() else str(int(x))
+        s = s.replace('.', ',')
+        out += s if not out else (s if s.startswith('-') else '+' + s)
+    return out
 
 
 def _con_igual(formula):

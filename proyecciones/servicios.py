@@ -14,7 +14,8 @@ from cargas.models import Carga
 from .models import (CambioConcepto, CambioProyeccion, Cierre, CierreCuenta, Comentario, ConceptoResultado, LineaProyeccion,
                      Proyeccion, VersionComentario)
 
-CAMPOS_LINEA = ('seccion', 'descripcion', 'unidad', 'cantidad', 'precio_unitario', 'origen')
+CAMPOS_LINEA = ('seccion', 'descripcion', 'unidad', 'cantidad', 'precio_unitario', 'formula_cantidad', 'formula_precio', 'origen')
+CAMPOS_TEXTO = ('seccion', 'descripcion', 'unidad', 'formula_cantidad', 'formula_precio', 'origen')
 TOL = 0.5
 DESCRIPCION_AJUSTE = 'Ajuste para dejar dinero para comprar en 0'
 
@@ -36,19 +37,44 @@ def _foto_lineas(proyeccion):
     return [{c: getattr(li, c) for c in CAMPOS_LINEA} for li in proyeccion.lineas.all()]
 
 
+def _formula(f):
+    """Cálculo guardado con "=" adelante, como en el Excel; vacío si no hay."""
+    f = str(f or '').strip()
+    return ('=' + f.lstrip('=')) if f else ''
+
+
 def _limpiar_lineas(lineas):
+    """Líneas listas para guardar. Si una cantidad o precio trae su cálculo, el valor sale del cálculo (lo calcula el
+    servidor, no la pantalla)."""
     out = []
     for li in lineas or []:
         d = {c: li.get(c) for c in CAMPOS_LINEA}
-        for c in ('seccion', 'descripcion', 'unidad', 'origen'):
+        for c in CAMPOS_TEXTO:
             d[c] = str(d[c] or '').strip()
-        try:
-            d['cantidad'] = float(d['cantidad'] or 0)
-            d['precio_unitario'] = float(d['precio_unitario'] or 0)
-        except (TypeError, ValueError):
-            raise ErrorProyeccion('Cantidad y precio unitario deben ser números.')
+        d['unidad'] = d['unidad'][:30]
+        for campo, fc in (('cantidad', 'formula_cantidad'), ('precio_unitario', 'formula_precio')):
+            d[fc] = _formula(d[fc])
+            if d[fc]:
+                d[campo] = evaluar_formula(d[fc])
+            else:
+                try:
+                    d[campo] = float(d[campo] or 0)
+                except (TypeError, ValueError):
+                    raise ErrorProyeccion('Cantidad y precio unitario deben ser números.')
         out.append(d)
     return out
+
+
+def es_calculo(texto):
+    """"=2,24*41000" o "1.860*3" son cálculos; "1.860", "-5" o "=1500" no."""
+    t = str(texto or '').strip().lstrip('=').replace(' ', '')
+    return bool(re.search(r'[+\-*/()%]', t.lstrip('+-')))
+
+
+def valor_y_formula(texto):
+    """Lo que el usuario escribió en una celda → (valor, cálculo a guardar o "")."""
+    texto = str(texto or '').strip()
+    return evaluar_formula(texto), (_formula(texto) if es_calculo(texto) else '')
 
 
 def total_de(monto_directo, lineas):
@@ -67,9 +93,10 @@ def vigentes(obra):
 
 
 @transaction.atomic
-def guardar_proyeccion(cuenta, usuario, monto_directo, lineas, version, motivo='', origen=None):
+def guardar_proyeccion(cuenta, usuario, monto_directo, lineas, version, motivo='', origen=None, formula_monto=''):
     """Guarda la proyección de una cuenta (monto directo y líneas de la hojita) y deja el cambio en el historial.
-    version: la que tenía la proyección cuando el usuario empezó a editar; si otro guardó entremedio, no se pisa."""
+    version: la que tenía la proyección cuando el usuario empezó a editar; si otro guardó entremedio, no se pisa.
+    formula_monto: el cálculo con que se escribió el monto directo; si viene, el monto sale de él."""
     if origen != CambioProyeccion.Origen.CARGA_INICIAL and not tiene_permiso(usuario, 'proyeccion.editar', cuenta.obra):
         raise ErrorProyeccion('No tienes permiso para editar proyecciones en esta obra.')
     p = proyeccion_de(cuenta)
@@ -78,9 +105,11 @@ def guardar_proyeccion(cuenta, usuario, monto_directo, lineas, version, motivo='
         quien = p.actualizada_por.get_full_name() if p.actualizada_por else 'otro usuario'
         raise ErrorProyeccion(f'{quien} guardó esta proyección mientras la editabas. Recarga para ver su versión antes de guardar.')
     lineas = _limpiar_lineas(lineas)
-    monto_directo = float(monto_directo or 0)
+    formula_monto = _formula(formula_monto)
+    monto_directo = evaluar_formula(formula_monto) if formula_monto else float(monto_directo or 0)
     antes = _foto_lineas(p)
-    if antes == lineas and abs(p.monto_directo - monto_directo) <= TOL and origen != CambioProyeccion.Origen.CARGA_INICIAL:
+    if (antes == lineas and abs(p.monto_directo - monto_directo) <= TOL and p.formula_monto == formula_monto
+            and origen != CambioProyeccion.Origen.CARGA_INICIAL):
         return p  # nada cambió
     nuevo_total = total_de(monto_directo, lineas)
     if origen is None:
@@ -88,10 +117,11 @@ def guardar_proyeccion(cuenta, usuario, monto_directo, lineas, version, motivo='
     CambioProyeccion.objects.create(
         proyeccion=p, usuario=usuario, rol=usuario.rol_visible if usuario else '', origen=origen,
         total_anterior=p.total, total_nuevo=nuevo_total, monto_directo_anterior=p.monto_directo, monto_directo_nuevo=monto_directo,
+        formula_monto_anterior=p.formula_monto, formula_monto_nuevo=formula_monto,
         lineas_antes=antes, lineas_despues=lineas, motivo=(motivo or '').strip())
     p.lineas.all().delete()
     LineaProyeccion.objects.bulk_create([LineaProyeccion(proyeccion=p, orden=i, **li) for i, li in enumerate(lineas, start=1)])
-    p.monto_directo, p.total, p.version = monto_directo, nuevo_total, p.version + 1
+    p.monto_directo, p.formula_monto, p.total, p.version = monto_directo, formula_monto, nuevo_total, p.version + 1
     p.actualizada_por, p.actualizada_en = usuario, timezone.now()
     p.save()
     return p
@@ -170,13 +200,15 @@ def evaluar_formula(texto):
     t = re.sub(r'(\d+(?:[.,]\d+)*)%', r'(\1/100)', t)
 
     def numero(m):
+        """Cada número a un decimal con punto, validado (la pantalla hace lo mismo en JavaScript: fichas.js)."""
         n = m.group(0)
         if ',' in n:
-            return n.replace('.', '').replace(',', '.')
-        if n.count('.') > 1 or re.fullmatch(r'\d{1,3}(\.\d{3})+', n):
-            return n.replace('.', '')
-        return n
-    t = re.sub(r'\d[\d.,]*', numero, t)
+            n = n.replace('.', '').replace(',', '.')
+        elif n.count('.') > 1 or re.fullmatch(r'\d{1,3}(\.\d{3})+', n):
+            n = n.replace('.', '')
+        if not re.fullmatch(r'\d+(\.\d+)?', n):
+            raise ValueError
+        return repr(float(n))
 
     def ev(n):
         if isinstance(n, ast.Expression):
@@ -189,8 +221,14 @@ def evaluar_formula(texto):
             return _OPERADORES[type(n.op)](ev(n.operand))
         raise ValueError
     try:
-        return float(ev(ast.parse(t, mode='eval')))
-    except (SyntaxError, ValueError, ZeroDivisionError, TypeError):
+        t = re.sub(r'\d[\d.,]*', numero, t)
+        if not re.fullmatch(r'[\d.e+\-*/()]+', t):
+            raise ValueError
+        resultado = float(ev(ast.parse(t, mode='eval')))
+        if resultado != resultado or resultado in (float('inf'), float('-inf')):
+            raise ValueError
+        return resultado
+    except (SyntaxError, ValueError, ZeroDivisionError, TypeError, OverflowError):
         raise ErrorProyeccion(f'No entiendo el cálculo "{texto}": usa números, + − * / ( ) y %.')
 
 
