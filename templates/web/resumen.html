@@ -68,7 +68,7 @@
       <div class="ccg-panel-t">Cambios de proyección desde el cierre{% if f.ultimo_cierre %} {{ f.ultimo_cierre.periodo|date:"m-Y" }}{% endif %}</div>
       {% if top_cambios %}
         <div class="ccg-muted ccg-small">{{ n_cambios }} cuenta{{ n_cambios|pluralize }} · total <span class="{{ total_cambios|clase_delta }}">{{ total_cambios|mm_signo }}</span></div>
-        <ul class="ccg-lista">{% for x in top_cambios %}<li><span>{{ x.nombre }}</span><span class="{{ x.delta|clase_delta }}">{{ x.delta|mm_signo }}</span></li>{% endfor %}</ul>
+        <ul class="ccg-lista">{% for x in top_cambios %}<li><span><a href="{% url 'ficha' obra.pk x.cc %}">{{ x.nombre }}</a></span><span class="{{ x.delta|clase_delta }}">{{ x.delta|mm_signo }}</span></li>{% endfor %}</ul>
         <a href="{% url 'cuentas' obra.pk %}?alerta=chg" class="ccg-small">Ver todas →</a>
       {% elif f.ultimo_cierre %}<div class="ccg-muted ccg-small">Sin cambios.</div>
       {% else %}<div class="ccg-muted ccg-small">Todavía no hay cierres.</div>{% endif %}

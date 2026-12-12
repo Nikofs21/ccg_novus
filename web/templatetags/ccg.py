@@ -36,6 +36,28 @@ def pesos(v):
 
 
 @register.filter
+def num_cl(v, dec=2):
+    """Número con hasta `dec` decimales, sin ceros de más: 1.016,4 · 968 · 0,25"""
+    if v is None or v == '':
+        return ''
+    s = _miles(float(v), int(dec))
+    if ',' in s:
+        s = s.rstrip('0').rstrip(',')
+    return s
+
+
+@register.filter
+def pesos_signo(v):
+    """Diferencia en pesos con signo: +1.234 / −1.234 / 0"""
+    if v is None:
+        return '—'
+    v = round(float(v))
+    if v == 0:
+        return '0'
+    return ('+' if v > 0 else '') + _miles(v)
+
+
+@register.filter
 def pct(v, dec=1):
     if v is None:
         return '—'

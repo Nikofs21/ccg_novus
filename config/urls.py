@@ -18,4 +18,8 @@ urlpatterns = [
     path('', views.inicio, name='inicio'),
     path('obras/<int:obra_id>/', views.resumen, name='resumen'),
     path('obras/<int:obra_id>/cuentas/', views.cuentas, name='cuentas'),
+    path('obras/<int:obra_id>/cuentas/<str:cc>/', views.ficha, name='ficha'),
+    path('obras/<int:obra_id>/cuentas/<str:cc>/guardar/', views.guardar_proyeccion, name='guardar_proyeccion'),
+    path('obras/<int:obra_id>/cuentas/<str:cc>/gastos/', views.gastos_mes, name='gastos_mes'),
+    path('obras/<int:obra_id>/cuentas/<str:cc>/comentario/', views.comentario, name='comentario'),
 ]

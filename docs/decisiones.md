@@ -53,6 +53,15 @@ Registro de decisiones tomadas al analizar los CCG reales. Si una decisión camb
 - "Para revisar en la reunión": comprometido mayor que proyección y SC con saldo bajo (5 %) son alertas; los cambios de proyección desde el último cierre son información (siempre hay cambios), con las 5 cuentas que más cambiaron.
 - El ganado por mes sale del avance de cada partida (BASE/APU) × presupuesto; el gastado, de GASTOS por mes.
 
+## Ficha de cuenta (acordado 12-12-2026)
+- La herramienta es principalmente para computador; en celular se ve, pero ordenada en una columna.
+- **Partidas del presupuesto siempre a la mano** al lado de la hojita (debajo en pantallas chicas), para que el administrador de obra sepa qué incluye la cuenta que proyecta. Como la tabla de la hojita del CCG: etapa › subetapa › partida (con su cantidad y unidad) › insumos con su presupuesto. Al final presupuesto, reajuste, adicionales y el total, que calza con el indicador.
+- **Hojita como en el Excel:** secciones, líneas, totales en vivo. Cantidad y precio aceptan cálculos (`=2,24*41000`), con coma decimal y punto de miles; el cálculo se guarda y se muestra su resultado. La carga inicial trae los cálculos numéricos del CCG (`=2351-D12`, con referencia a otra celda, entra como valor).
+- **Ningún número guardado distinto del que vio el usuario:** la pantalla calcula para mostrar, pero el servidor recalcula cada línea al guardar y no guarda nada si un total no coincide. El evaluador de la pantalla es copia exacta del servidor (test de paridad con 3.000 expresiones al azar).
+- Cuenta sin hojita: monto directo (también acepta cálculo). "Armar hojita" convierte el monto en la primera línea, sin cambiar la proyección. Al quitar todas las líneas vuelve a monto directo (en 0).
+- "Dejar dinero para comprar en 0" ajusta el borrador en pantalla (línea de ajuste o monto); se guarda con el resto.
+- Pestañas: comprometido (SC con avance y saldo, OC por recibir, con sus líneas), gastos por mes (clic en un mes → sus gastos), cierres e historial (antes y después de cada cambio).
+
 ## Identificadores
 - **Gastos:** la clave es el correlativo (`corr`). Debe ser estable entre cargas; si un correlativo se reutiliza con contenido distinto, la carga se **bloquea**. Correlativo vacío también bloquea.
 - **Partidas de presupuesto abiertas** (correlativo repetido en BASE): la primera conserva el número (315) y las siguientes van 315.1, 315.2…

@@ -1,5 +1,8 @@
 """Pantallas: permisos, borrador solo para Novus, filtros, registro de uso diario y formatos."""
 import datetime as dt
+import json
+import shutil
+from unittest import skipUnless
 
 from django.core.management import call_command
 from django.test import TestCase
@@ -10,6 +13,7 @@ from cargas import tests as ct
 from cargas.importador import importar
 from obras.models import Cuenta, Empresa, Obra
 from proyecciones import servicios as sp
+from proyecciones.models import Comentario, Proyeccion
 
 from .templatetags.ccg import mm, mm_signo, pct
 
@@ -104,3 +108,147 @@ class FormatosTest(TestCase):
         self.assertEqual(mm_signo(17500000), '+17,5')
         self.assertEqual(mm_signo(-30000), '0,0')
         self.assertEqual(pct(0.513), '51,3 %')
+
+
+class FichaTest(TestCase):
+    """Ficha de cuenta: lo que muestra, quién edita y que el servidor solo guarde lo que se vio en pantalla."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command('crear_roles', verbosity=0)
+        befco = Empresa.objects.create(nombre='BEFCO', codigo='BEFCO')
+        cls.obra = Obra.objects.create(empresa=befco, codigo='371', nombre='San Francisco', sistema_origen='iConstruye')
+        cls.otra = Obra.objects.create(empresa=befco, codigo='374', nombre='Lira', sistema_origen='iConstruye')
+        cls.novus = Usuario.objects.create_user('novus@x.cl', nombre='Nico', apellido='F', es_novus=True)
+        cls.admin = Usuario.objects.create_user('admin@x.cl', nombre='Ana', apellido='O', rol=Rol.objects.get(codigo='administrador_obra'))
+        cls.gerente = Usuario.objects.create_user('ger@x.cl', nombre='Gabriel', apellido='P', rol=Rol.objects.get(codigo='gerencia'))
+        cls.ajeno = Usuario.objects.create_user('ajeno@x.cl', nombre='Otro', apellido='Q', rol=Rol.objects.get(codigo='administrador_obra'))
+        MembresiaObra.objects.create(usuario=cls.admin, obra=cls.obra)
+        MembresiaObra.objects.create(usuario=cls.gerente, obra=cls.obra)
+        MembresiaObra.objects.create(usuario=cls.ajeno, obra=cls.otra)
+        h = ct.hojas_base()
+        enc = h['presupuesto'][0] + ['etapa', 'subetapa', 'partida', 'unidad_partida', 'cantidad_partida']
+        h['presupuesto'] = (enc, [
+            [5, '1', 'MAA064', 'Hormigón GN/21', 'm3', 1016.4, 1000, 1016400, 25, 500000, 'M.01', '02 Obra Gruesa', '02.04 Hormigones',
+             '02.04.03 Hormigón G21 de Muros', 'm3', 968],
+            [6, '2', 'MAF027', 'Aditivo hidrófugo', 'm3', 1016.4, 100, 101640, 2, 0, 'M.01', '02 Obra Gruesa', '02.04 Hormigones',
+             '02.04.03 Hormigón G21 de Muros', 'm3', 968],
+            [9, '3', 'MAA064', 'Hormigón GN/21', 'm3', 50, 1000, 50000, 1, 0, 'M.01', '02 Obra Gruesa', '02.04 Hormigones',
+             '02.04.06 Radier', 'm3', 47]])
+        h['adicionales'] = (['origen', 'fila', 'n_adicional', 'descripcion', 'cc', 'monto_pesos'], [['EP', 1, '7', 'Muro extra', 'M.01', 20000]])
+        res = importar(ct.archivo(h), cls.obra, cls.novus)
+        servicios_carga.publicar(res.carga, cls.novus)
+        cls.m01 = Cuenta.objects.get(obra=cls.obra, cc='M.01')
+        cls.url = f'/obras/{cls.obra.pk}/cuentas/M.01/'
+
+    def guardar(self, usuario, lineas=None, monto=None, total=None, version=0, motivo=''):
+        self.client.force_login(usuario)
+        lineas = lineas or []
+        if total is None:
+            total = sum(li['cantidad']['valor'] * li['precio']['valor'] for li in lineas) if lineas else (monto or {}).get('valor', 0)
+        for li in lineas:
+            li.setdefault('total', li['cantidad']['valor'] * li['precio']['valor'])
+        cuerpo = dict(version=version, motivo=motivo, total=total, monto=monto or {'valor': 0, 'formula': ''}, lineas=lineas)
+        return self.client.post(self.url + 'guardar/', data=json.dumps(cuerpo), content_type='application/json')
+
+    @staticmethod
+    def li(cant, precio, fc='', fp='', desc='H30', sec='Comprado'):
+        return dict(seccion=sec, descripcion=desc, unidad='m3', cantidad={'valor': cant, 'formula': fc}, precio={'valor': precio, 'formula': fp})
+
+    def test_muestra_partidas_agrupadas_como_la_hojita(self):
+        self.client.force_login(self.admin)
+        r = self.client.get(self.url)
+        self.assertContains(r, '02 Obra Gruesa', count=1)
+        self.assertContains(r, '02.04.03 Hormigón G21 de Muros')
+        self.assertContains(r, '968 m3')  # cantidad de la partida, no la del insumo (1.016,4)
+        self.assertContains(r, '$1.118.040')  # partida: hormigón + aditivo
+        self.assertContains(r, '$1.168.040')  # suma de partidas
+        self.assertContains(r, 'Muro extra')
+        self.assertContains(r, '$1.188.040')  # ppto + reajuste + adicionales
+        self.assertContains(r, 'id="guardar"')
+        self.assertContains(r, 'OC con saldo por recibir (1)')
+
+    def test_permisos(self):
+        self.client.force_login(self.gerente)
+        r = self.client.get(self.url)
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'id="guardar"')
+        self.assertContains(r, 'Solo lectura')
+        self.client.force_login(self.ajeno)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(f'/obras/{self.obra.pk}/cuentas/Z.99/').status_code, 404)
+        r = self.guardar(self.gerente, [self.li(1, 100)])
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(Proyeccion.objects.filter(cuenta=self.m01).exists())
+        self.client.force_login(self.ajeno)
+        self.assertEqual(self.client.post(self.url + 'guardar/', data='{}', content_type='application/json').status_code, 403)
+
+    def test_guardar_hojita_con_calculos(self):
+        r = self.guardar(self.admin, [self.li(1860, 1.94 * 41500, fc='=2351-491', fp='=1,94*41500'), self.li(2, 500, desc='Bombeo')],
+                         motivo='reunión')
+        self.assertEqual(r.status_code, 200, r.content)
+        p = Proyeccion.objects.get(cuenta=self.m01)
+        self.assertEqual(p.total, 1860 * (1.94 * 41500) + 1000)
+        self.assertEqual(list(p.lineas.values_list('formula_cantidad', 'formula_precio')), [('=2351-491', '=1,94*41500'), ('', '')])
+        self.assertEqual(p.cambios.get().motivo, 'reunión')
+        r = self.client.get(self.url)
+        self.assertContains(r, 'Proyección guardada')
+        self.assertContains(r, '=1,94*41500')
+
+    def test_no_guarda_si_la_pantalla_mostraba_otro_numero(self):
+        # el total de una línea no coincide con cantidad × precio
+        r = self.guardar(self.admin, [dict(self.li(10, 100), total=999)])
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('Línea 1', r.json()['error'])
+        # el total general no coincide
+        self.assertEqual(self.guardar(self.admin, [self.li(10, 100)], total=1001).status_code, 400)
+        # el cálculo da otra cosa que lo que mostraba la pantalla
+        r = self.guardar(self.admin, [self.li(10, 100, fp='=2*60')])
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('el cálculo =2*60 da', r.json()['error'])
+        self.assertEqual(self.guardar(self.admin, [self.li(1, 100, fc='2**3')]).status_code, 400)
+        self.assertFalse(Proyeccion.objects.filter(cuenta=self.m01).exists())
+
+    def test_edicion_simultanea_y_monto_directo(self):
+        self.assertEqual(self.guardar(self.admin, monto={'valor': 63174850, 'formula': '=58.174.850+5.000.000'}).status_code, 200)
+        p = Proyeccion.objects.get(cuenta=self.m01)
+        self.assertEqual((p.total, p.formula_monto, p.version), (63174850, '=58.174.850+5.000.000', 1))
+        r = self.guardar(self.novus, monto={'valor': 5, 'formula': ''}, version=0)  # editaba la versión 0
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('guardó esta proyección mientras la editabas', r.json()['error'])
+        self.assertEqual(Proyeccion.objects.get(cuenta=self.m01).total, 63174850)
+
+    def test_gastos_del_mes(self):
+        self.client.force_login(self.admin)
+        r = self.client.get(self.url)
+        self.assertContains(r, 'gastos/?mes=2026-10')
+        r = self.client.get(self.url + 'gastos/?mes=2026-10')
+        self.assertContains(r, 'Total del mes')
+        self.assertContains(r, '$15.000')
+        self.assertEqual(self.client.get(self.url + 'gastos/?mes=xx').status_code, 404)
+
+    def test_comentarios_solo_novus(self):
+        self.client.force_login(self.admin)
+        self.client.post(self.url + 'comentario/', {'accion': 'nuevo', 'texto': 'hola'})
+        self.assertFalse(Comentario.objects.filter(cuenta=self.m01).exists())
+        self.client.force_login(self.novus)
+        r = self.client.post(self.url + 'comentario/', {'accion': 'nuevo', 'texto': 'Revisar hormigón del piso 8'}, follow=True)
+        self.assertContains(r, 'Revisar hormigón del piso 8')
+        c = Comentario.objects.get(cuenta=self.m01)
+        self.client.post(self.url + 'comentario/', {'accion': 'editar', 'id': c.pk, 'texto': 'Revisado'})
+        c.refresh_from_db()
+        self.assertEqual((c.texto, c.versiones.count()), ('Revisado', 1))
+        self.client.post(self.url + 'comentario/', {'accion': 'borrar', 'id': c.pk})
+        self.assertNotContains(self.client.get(self.url), 'Revisado')
+
+    def test_cuentas_enlaza_a_la_ficha(self):
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(f'/obras/{self.obra.pk}/cuentas/'), f'href="/obras/{self.obra.pk}/cuentas/M.01/"')
+
+
+@skipUnless(shutil.which('node'), 'sin Node: no se puede probar el evaluador de la pantalla')
+class ParidadEvaluadorTest(TestCase):
+    def test_pantalla_y_servidor_calculan_igual(self):
+        from . import paridad_evaluar
+        self.assertEqual(paridad_evaluar.diferencias(3000), [])

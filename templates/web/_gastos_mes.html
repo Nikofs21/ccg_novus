@@ -1,0 +1,16 @@
+{% load ccg %}
+<div class="ficha-sub">Gastos de {% if periodo %}{{ periodo|date:"m-Y" }}{% else %}sin período{% endif %} · {{ total|pesos }}</div>
+<div class="ccg-tw"><table class="ccg-t">
+  <thead><tr><th class="l">Corr.</th><th class="l">Fecha</th><th class="l">Documento</th><th class="l">Proveedor</th><th class="l">Detalle</th><th class="l">Origen</th><th>Monto</th></tr></thead>
+  <tbody>
+  {% for g in gastos %}
+    <tr><td class="l ccg-mono">{{ g.corr }}</td><td class="l">{{ g.fecha_emision|date:"d-m-Y" }}</td><td class="l">{{ g.documento }}</td>
+      <td class="l">{{ g.proveedor }}</td><td class="l">{{ g.articulo|default:g.glosa }}{% if g.cantidad %} <span class="ccg-muted">· {{ g.cantidad|num_cl }} {{ g.unidad }}</span>{% endif %}</td>
+      <td class="l">{{ g.origen }}{% if g.oc %} {{ g.oc }}{% endif %}</td><td>{{ g.monto|pesos }}</td></tr>
+  {% endfor %}
+  {% for a in ajustes %}
+    <tr><td class="l" colspan="6">Ajuste del CCG{% if a.motivo %}: {{ a.motivo }}{% endif %}</td><td>{{ a.monto|pesos }}</td></tr>
+  {% endfor %}
+  <tr class="tot"><td class="l" colspan="6">Total del mes</td><td>{{ total|pesos }}</td></tr>
+  </tbody>
+</table></div>

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% load ccg static %}
+{% block titulo %}{{ cuenta.cc }} · {{ obra.nombre }}{% endblock %}
+{% block contenido %}
+<div class="ficha-nav">
+  <a href="{% url 'cuentas' obra.pk %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}"><i class="ti ti-arrow-left"></i> Cuentas{% if fila %} · {{ fila.familia }}{% endif %}</a>
+  <span>
+    {% if anterior %}<a class="ficha-btn" href="{% url 'ficha' obra.pk anterior.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}" title="{{ anterior.cc }} {{ anterior.nombre }}" data-nav><i class="ti ti-chevron-left"></i> Anterior</a>{% endif %}
+    {% if siguiente %}<a class="ficha-btn" href="{% url 'ficha' obra.pk siguiente.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}" title="{{ siguiente.cc }} {{ siguiente.nombre }}" data-nav>Siguiente <i class="ti ti-chevron-right"></i></a>{% endif %}
+  </span>
+</div>
+<div class="ccg-titulo">{{ cuenta.nombre }}</div>
+<div class="ccg-subtitulo"><span class="ccg-mono">{{ cuenta.cc }}</span> · {{ obra.nombre }} · {{ obra.codigo }} · montos en pesos</div>
+{% include "partials/_carga.html" %}
+{% for m in messages %}<div class="ficha-msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+
+{% if not f %}
+  <div class="empty-hint">Esta obra todavía no tiene una carga publicada.</div>
+{% else %}
+<div class="ficha-kpis" id="kpis">
+  <div class="stat-card"><div class="num" data-ind="venta">{{ venta|pesos }}</div><div class="label">Ppto + reaj + adic</div>
+    <div class="stat-sub">venta de la cuenta</div></div>
+  <div class="stat-card"><div class="num" data-ind="gastado">{{ v.gastado|pesos }}</div><div class="label">Gastado</div>
+    <div class="stat-sub">al mes cerrado, menos stock</div></div>
+  <div class="stat-card"><div class="num" data-ind="comprometido">{{ v.comprometido|pesos }}</div><div class="label">Comprometido</div>
+    <div class="stat-sub">ejecutado + SC + OC</div></div>
+  <div class="stat-card hi"><div class="num" id="k-proy" data-ind="proyeccion">{{ v.proyeccion|pesos }}</div><div class="label">Proyección</div>
+    <div class="stat-sub"><span id="k-vs-ppto"></span>{% if proy_cierre is not None %} · <span id="k-vs-cierre"></span> vs cierre{% endif %}</div></div>
+  <div class="stat-card"><div class="num" id="k-dpc" data-ind="dinero_para_comprar">{{ v.dinero_para_comprar|pesos }}</div><div class="label">Dinero para comprar</div>
+    <div class="stat-sub">proyección − comprometido</div></div>
+</div>
+
+<div class="ficha-grid">
+  {# ------------------------------------------------ hojita de proyección #}
+  <section class="ccg-panel ficha-hojita" id="hojita">
+    <div class="ccg-cabeza">
+      <div class="ccg-panel-t">Proyección a término</div>
+      <span id="estado" class="ficha-pill">Sin cambios</span>
+    </div>
+    {% if not puede_editar %}<p class="ccg-muted ccg-small">Solo lectura: tu rol no edita proyecciones.</p>{% endif %}
+    <div id="hojita-app"><noscript>Esta pantalla necesita JavaScript.</noscript></div>
+    <div id="error" class="ficha-msg error" hidden></div>
+    {% if puede_editar %}
+    <div class="ficha-guardar">
+      <input id="motivo" type="text" placeholder="Motivo del cambio (opcional)" aria-label="Motivo del cambio" maxlength="500">
+      <button type="button" class="ficha-btn" id="descartar" disabled>Descartar</button>
+      <button type="button" class="ficha-btn primario" id="guardar" disabled>Guardar proyección</button>
+    </div>
+    {% endif %}
+    <p class="ccg-muted ccg-small ficha-ayuda">Cantidad y precio aceptan cálculos como en el Excel: <span class="ccg-mono">=2,24*41000</span> o <span class="ccg-mono">1.860*1,94</span>. Coma para decimales y punto para miles.</p>
+  </section>
+
+  {# ------------------------------------------------ partidas del presupuesto #}
+  <aside class="ccg-panel ficha-partidas" id="partidas">
+    <div class="ccg-cabeza">
+      <div class="ccg-panel-t">Partidas del presupuesto</div>
+      {% if agrupadas %}<label class="ccg-small ccg-muted"><input type="checkbox" id="ver-insumos" checked> insumos</label>{% endif %}
+    </div>
+    <p class="ccg-muted ccg-small">Lo que el presupuesto incluye en esta cuenta (hoja {{ carga.hoja_presupuesto|default:"BASE" }}).</p>
+    {% if arbol %}
+    <table class="ccg-t ficha-pt">
+      <thead><tr><th class="l">Partida</th><th>Cant.</th><th>Presupuesto</th></tr></thead>
+      <tbody>
+      {% for etapa, subs in arbol %}
+        {% if etapa %}<tr class="pt-etapa"><td class="l" colspan="3">{{ etapa }}</td></tr>{% endif %}
+        {% for sub, ps in subs %}
+          {% if sub and sub != etapa %}<tr class="pt-sub"><td class="l" colspan="3">{{ sub }}</td></tr>{% endif %}
+          {% for p in ps %}
+            {% if p.nombre %}<tr class="pt-partida"><td class="l">{{ p.nombre }}</td><td>{% if p.cantidad is not None %}{{ p.cantidad|num_cl }} {{ p.unidad }}{% endif %}</td><td data-sum="partida">{{ p.total|pesos }}</td></tr>{% endif %}
+            {% for i in p.insumos %}
+              <tr class="pt-insumo"{% if i.detalle %} title="{% for c, q, u, pu in i.detalle %}{{ c }}: {{ q|num_cl:4 }} {{ u }} × {{ pu|pesos }}{% if not forloop.last %} · {% endif %}{% endfor %}"{% endif %}>
+                <td class="l">{{ i.descripcion }}</td><td></td><td data-sum="insumo">{{ i.presupuesto|pesos }}</td></tr>
+            {% endfor %}
+          {% endfor %}
+        {% endfor %}
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="ccg-muted ccg-small">La carga no trae partidas de presupuesto para esta cuenta.</p>{% endif %}
+    <table class="ccg-t ficha-pt-tot">
+      <tr><td class="l">Presupuesto ({{ n_partidas }} partida{{ n_partidas|pluralize }})</td><td data-ind="suma_partidas">{{ suma_partidas|pesos }}</td></tr>
+      {% if ajuste_presupuesto %}<tr><td class="l">Ajuste de presupuesto del CCG</td><td data-ind="ajuste_presupuesto">{{ ajuste_presupuesto|pesos }}</td></tr>{% endif %}
+      <tr><td class="l">Reajuste</td><td data-ind="reajuste">{{ v.reajuste|pesos }}</td></tr>
+      <tr><td class="l">Adicionales</td><td data-ind="adicionales">{{ v.adicionales|pesos }}</td></tr>
+      {% for a in adicionales %}<tr class="pt-adic"><td class="l">{% if a.n %}N° {{ a.n }} · {% endif %}{{ a.descripcion|default:"" }}</td><td data-sum="adicional">{{ a.monto|pesos }}</td></tr>{% endfor %}
+      <tr class="tot"><td class="l">Ppto + reajuste + adicionales</td><td data-ind="venta_partidas">{{ venta|pesos }}</td></tr>
+    </table>
+  </aside>
+</div>
+
+{# ------------------------------------------------ pestañas #}
+<section class="ccg-panel ficha-tabs">
+  <div class="ficha-tablist" role="tablist">
+    <button type="button" role="tab" data-tab="comp" aria-selected="true">Comprometido</button>
+    <button type="button" role="tab" data-tab="gasto" aria-selected="false">Gastos por mes</button>
+    <button type="button" role="tab" data-tab="cierres" aria-selected="false">Cierres</button>
+    {% if ver_historial %}<button type="button" role="tab" data-tab="hist" aria-selected="false">Historial ({{ historial|length }})</button>{% endif %}
+  </div>
+
+  <div class="ficha-tab" data-panel="comp">
+    <table class="ccg-t ficha-resumen-comp">
+      <tr><td class="l">Ejecutado (gastos)</td><td data-ind="ejecutado">{{ v.ejecutado|pesos }}</td></tr>
+      <tr><td class="l">+ SC por ejecutar</td><td data-ind="sub_x_ejecutar">{{ v.sub_x_ejecutar|pesos }}</td></tr>
+      <tr><td class="l">+ OC por recibir</td><td data-ind="oc_x_recibir">{{ v.oc_x_recibir|pesos }}</td></tr>
+      <tr class="tot"><td class="l">Comprometido</td><td data-ind="comprometido_tab">{{ v.comprometido|pesos }}</td></tr>
+    </table>
+    {% for a in ajustes_comprometido %}<p class="ccg-small ccg-muted">Incluye ajuste del CCG en {{ a.campo }}: {{ a.monto|pesos }}{% if a.motivo %} ({{ a.motivo }}){% endif %}</p>{% endfor %}
+    {% if ver_detalle %}
+      <div class="ficha-sub">Subcontratos ({{ subcontratos|length }})</div>
+      {% for s in subcontratos %}
+        <details class="ficha-item"><summary>
+          <span><b>SC {{ s.nro }}</b> · {{ s.subcontratista }}{% if s.estado %} <span class="ccg-muted">· {{ s.estado }}</span>{% endif %}<br>
+            <span class="ccg-muted ccg-small">{{ s.actividad }}</span></span>
+          <span class="ficha-item-montos">contrato {{ s.monto|pesos }}<br><b>saldo <span data-sum="sc">{{ s.saldo|pesos }}</span></b>{% if s.bajo %} <span class="ficha-alerta">saldo bajo</span>{% endif %}</span>
+        </summary>
+          {% if s.avance is not None %}<div class="ficha-barra"><i style="width:{% widthratio s.avance 1 100 %}%"></i></div>{% endif %}
+          <table class="ccg-t"><thead><tr><th class="l">Línea</th><th class="l">Glosa</th><th>Monto</th><th>Avance</th><th>Saldo</th></tr></thead><tbody>
+          {% for li in s.lineas %}<tr><td class="l">{{ li.n_linea }}</td><td class="l">{{ li.glosa|default:li.actividad }}</td><td>{{ li.monto_pesos|pesos }}</td><td>{{ li.avance_pesos|pesos }}</td><td>{{ li.saldo_pesos|pesos }}</td></tr>{% endfor %}
+          </tbody></table>
+        </details>
+      {% empty %}<p class="ccg-muted ccg-small">Sin subcontratos en esta cuenta.</p>{% endfor %}
+      <div class="ficha-sub">OC con saldo por recibir ({{ ordenes|length }}){% if ocs_recibidas %} <span class="ccg-muted ccg-small">· {{ ocs_recibidas }} OC más ya recibidas</span>{% endif %}</div>
+      {% for o in ordenes %}
+        <details class="ficha-item"><summary>
+          <span><b>OC {{ o.oc }}</b> · {{ o.proveedor }}<br><span class="ccg-muted ccg-small">{{ o.nombre|default:"" }}{% if o.fecha %} · {{ o.fecha|date:"d-m-Y" }}{% endif %}</span></span>
+          <span class="ficha-item-montos"><b data-sum="oc">{{ o.por_recibir|pesos }}</b><br><span class="ccg-muted ccg-small">por recibir</span></span>
+        </summary>
+          <table class="ccg-t"><thead><tr><th class="l">Artículo</th><th>Cant. OC</th><th>Recibida</th><th>P. unit.</th><th>Por recibir</th></tr></thead><tbody>
+          {% for li in o.lineas %}<tr><td class="l">{{ li.articulo|default:li.glosa }}</td><td>{{ li.cantidad_oc|num_cl }} {{ li.unidad }}</td><td>{{ li.cantidad_recibida|num_cl }}</td><td>{{ li.precio_unitario|pesos }}</td><td>{{ li.monto_por_recibir|pesos }}</td></tr>{% endfor %}
+          </tbody></table>
+        </details>
+      {% empty %}<p class="ccg-muted ccg-small">Sin OC por recibir en esta cuenta.</p>{% endfor %}
+    {% endif %}
+  </div>
+
+  <div class="ficha-tab" data-panel="gasto" hidden>
+    {% if gasto_mensual %}
+      <table class="ccg-t ficha-meses"><thead><tr><th class="l">Mes</th><th class="l"></th><th>Gasto</th></tr></thead><tbody>
+      {% for m, monto in gasto_mensual reversed %}
+        <tr class="{% if ver_detalle %}click{% endif %}" {% if ver_detalle %}hx-get="{% url 'gastos_mes' obra.pk cuenta.cc %}?mes={{ m|date:'Y-m' }}{% if request.GET.carga %}&carga={{ request.GET.carga }}{% endif %}" hx-target="#gastos-detalle" hx-swap="innerHTML"{% endif %}>
+          <td class="l">{% if m %}{{ m|date:"m-Y" }}{% else %}sin período{% endif %}</td>
+          <td class="l ficha-barra-celda"><span class="ficha-barra-h" data-monto="{{ monto|stringformat:'f' }}"></span></td>
+          <td data-sum="gasto_mes">{{ monto|pesos }}</td></tr>
+      {% endfor %}
+      </tbody></table>
+      {% if ver_detalle %}<p class="ccg-muted ccg-small">Haz clic en un mes para ver sus gastos.</p><div id="gastos-detalle"></div>{% endif %}
+    {% else %}<p class="ccg-muted ccg-small">Sin gastos en esta cuenta.</p>{% endif %}
+  </div>
+
+  <div class="ficha-tab" data-panel="cierres" hidden>
+    <table class="ccg-t"><thead><tr><th class="l">Cierre</th><th>Proyección</th><th>Diferencia con el anterior</th></tr></thead><tbody>
+    {% for p, monto, dif in cierres %}
+      <tr class="{% if not p %}b{% endif %}"><td class="l">{% if p %}{{ p|date:"m-Y" }}{% else %}Actual (guardada){% endif %}</td><td>{{ monto|pesos }}</td>
+        <td class="{{ dif|clase_delta }}">{{ dif|pesos_signo }}</td></tr>
+    {% endfor %}
+    </tbody></table>
+  </div>
+
+  {% if ver_historial %}
+  <div class="ficha-tab" data-panel="hist" hidden>
+    {% for h in historial %}
+      <details class="ficha-item"><summary>
+        <span><b>{{ h.usuario.get_full_name|default:"—" }}</b>{% if h.rol %} <span class="ccg-muted">· {{ h.rol }}</span>{% endif %}<br>
+          <span class="ccg-muted ccg-small">{{ h.fecha|date:"d-m-Y H:i" }} · {{ h.get_origen_display }}{% if h.motivo %} · {{ h.motivo }}{% endif %}</span></span>
+        <span class="ficha-item-montos">{{ h.total_anterior|pesos }} → <b>{{ h.total_nuevo|pesos }}</b><br>
+          <span class="{{ h.total_nuevo|resta:h.total_anterior|clase_delta }} ccg-small">{{ h.total_nuevo|resta:h.total_anterior|pesos_signo }}</span></span>
+      </summary>
+        <div class="ficha-hist">
+          {% for titulo, ls, monto, formula in h.lados %}
+            <div><div class="ccg-small ccg-muted">{{ titulo }}</div>
+            {% if ls %}<table class="ccg-t"><tbody>{% for li in ls %}<tr><td class="l">{{ li.seccion }} · {{ li.descripcion }}</td><td>{{ li.cantidad|num_cl:4 }} {{ li.unidad }}</td><td>× {{ li.precio_unitario|pesos }}</td></tr>{% endfor %}</tbody></table>
+            {% else %}<div class="ccg-small">Monto directo {{ monto|pesos }}{% if formula %} <span class="ccg-mono">{{ formula }}</span>{% endif %}</div>{% endif %}</div>
+          {% endfor %}
+        </div>
+      </details>
+    {% empty %}<p class="ccg-muted ccg-small">Sin cambios registrados.</p>{% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+{# ------------------------------------------------ comentarios #}
+<section class="ccg-panel" id="comentarios">
+  <div class="ccg-panel-t">Comentarios de Novus</div>
+  {% for c in comentarios %}
+    <div class="ccg-coment"><div class="ccg-small ccg-muted">{{ c.creado_en|date:"d-m-Y" }} · {{ c.autor.get_full_name }}{% if c.editado_en %} · editado{% endif %}</div>
+      <div>{{ c.texto|linebreaksbr }}</div>
+      {% if user.es_novus %}
+      <details class="ficha-editar"><summary class="ccg-small">Editar o borrar</summary>
+        <form method="post" action="{% url 'comentario' obra.pk cuenta.cc %}">{% csrf_token %}<input type="hidden" name="id" value="{{ c.pk }}">
+          <textarea name="texto" rows="3">{{ c.texto }}</textarea>
+          <button class="ficha-btn" name="accion" value="editar">Guardar</button>
+          <button class="ficha-btn" name="accion" value="borrar" onclick="return confirm('¿Borrar este comentario?')">Borrar</button></form>
+      </details>{% endif %}
+    </div>
+  {% empty %}<p class="ccg-muted ccg-small">Sin comentarios.</p>{% endfor %}
+  {% if user.es_novus %}
+    <form method="post" action="{% url 'comentario' obra.pk cuenta.cc %}" class="ficha-coment-nuevo">{% csrf_token %}
+      <textarea name="texto" rows="2" placeholder="Nuevo comentario (lo ve toda la obra)" required></textarea>
+      <button class="ficha-btn" name="accion" value="nuevo">Comentar</button></form>
+  {% endif %}
+</section>
+
+{{ datos_hojita|json_script:"datos-hojita" }}
+{% endif %}
+{% endblock %}
+{% block extra_js %}{% if f %}<script src="{% static 'js/ficha.js' %}"></script>{% endif %}{% endblock %}

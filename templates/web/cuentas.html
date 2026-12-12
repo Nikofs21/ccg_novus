@@ -40,7 +40,7 @@
       <tr class="fam"><td class="l" colspan="2">{{ g.familia }}</td>
         {% for k, t, v in columnas %}<td data-col="{{ k }}">{% if k == 'delta' %}{{ g.sub|get:k|mm_signo }}{% else %}{{ g.sub|get:k|mm }}{% endif %}</td>{% endfor %}</tr>
       {% for x in g.filas %}
-        <tr class="{% if 'neg' in x.alertas %}alerta{% endif %}"><td class="l ccg-mono">{{ x.cc }}</td><td class="l">{{ x.nombre }}</td>
+        <tr class="click {% if 'neg' in x.alertas %}alerta{% endif %}" data-href="{% url 'ficha' obra.pk x.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}"><td class="l ccg-mono"><a href="{% url 'ficha' obra.pk x.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}">{{ x.cc }}</a></td><td class="l">{{ x.nombre }}</td>
           {% for k, t, v in columnas %}
             {% if k == 'delta' %}<td data-col="delta" class="{{ x.delta|clase_delta }}">{% if x.delta is not None %}{{ x.delta|mm_signo }}{% else %}—{% endif %}</td>
             {% elif k == 'dinero_para_comprar' %}<td data-col="{{ k }}" class="{% if 'neg' in x.alertas %}neg b{% endif %}">{{ x.valores|get:k|mm }}</td>
@@ -58,6 +58,10 @@
 {% block extra_js %}<script>
 (function(){
   var t = document.getElementById('tabla-cuentas'); if (!t) return;
+  t.addEventListener('click', function(e){
+    var tr = e.target.closest('tr[data-href]');
+    if (tr && !e.target.closest('a')) location.href = tr.dataset.href;
+  });
   var guardadas = null; try { guardadas = JSON.parse(localStorage.getItem('ccg_columnas')); } catch(e) {}
   document.querySelectorAll('[data-colsel]').forEach(function(cb){
     var k = cb.dataset.colsel;
