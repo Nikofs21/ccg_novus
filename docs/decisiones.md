@@ -52,6 +52,7 @@ Registro de decisiones tomadas al analizar los CCG reales. Si una decisión camb
 - Mismo marco y diseño que Hugin (barra superior, menú, colores Onio, letra Inter Tight, íconos Tabler): LN ya usa Hugin y BEFCO podría usarlo; no deben parecer productos distintos. Contenido del prototipo aprobado con Danilo.
 - "Para revisar en la reunión": comprometido mayor que proyección y SC con saldo bajo (5 %) son alertas; los cambios de proyección desde el último cierre son información (siempre hay cambios), con las 5 cuentas que más cambiaron.
 - El ganado por mes sale del avance de cada partida (BASE/APU) × presupuesto; el gastado, de GASTOS por mes.
+- Las pantallas ocupan todo el ancho de la ventana, sin tope (acordado 16-12-2026): el CCG es sobre todo tablas anchas y en monitores externos el tope de 1600 px dejaba espacio vacío a los lados.
 
 ## Ficha de cuenta (acordado 12-12-2026)
 - La herramienta es principalmente para computador; en celular se ve, pero ordenada en una columna.

@@ -262,12 +262,11 @@
      achicarse y dejar espacio sin usar en vez de llegar al borde.
      Estos dos detalles fueron, en ese orden, los dos bugs de ancho que
      ya se repitieron — quedan resueltos acá una sola vez. */
-  /* Ancho fijo centrado (no flex-grow) — a proposito, para no depender
-     de que el navegador calcule bien el crecimiento del panel flex.
-     Mismo patron que usan Gmail, Notion, Linear: una columna de ancho
-     comodo, centrada, no de borde a borde en monitores anchos. */
+  /* Ancho completo de la pantalla, sin tope: el CCG es sobre todo tablas
+     anchas (meses, indicadores) y en monitores externos el tope de 1600px
+     dejaba espacio vacío a los lados (acordado 2026-12-16). */
   .home-screen, .wk-screen, .assign-screen, .rf-screen, .ln-screen, .sub-screen, .rev-screen{
-    flex-direction: row; width: 100%; max-width: 1600px; margin: 0 auto;
+    flex-direction: row; width: 100%;
   }
   .home-view, .wk-view, .assign-view, .rf-view, .ln-view, .sub-view, .rev-view{ min-width: 0; flex: 1; height: 100vh; display: flex; flex-direction: column; }
   .home-top{ display: none; }
