@@ -34,6 +34,7 @@ Probado con los CCG reales de SF (371) y Lira (374) de nov-2026: recalculando de
 | uf_base_reajuste (N) · reajuste_divisor (N) · reajuste_factor (N) | parámetros del método |
 | reajuste_formula | fórmula original del CCG, para trazabilidad |
 | hoja_presupuesto | hoja de origen (BASE) |
+| ganado_mensual | regla de la fila "ganado" de la hoja CCG (agregado 16-12-2026): `ep` (suma estados de pago de FACT; BEFCO) · `produccion` (toma una columna mensual del APU/BASE; LN) · vacío (cargas antiguas). Ver Cálculos → ganado y gastado por mes |
 
 ### cuentas
 cc · nombre · familia. Si una cuenta aparece dos veces en la hoja CCG se usa la primera y se avisa.
@@ -46,10 +47,14 @@ Partidas abiertas: si un correlativo se repite, el primero conserva su número y
 Opcionales (agregado 12-12-2026; BASE de BEFCO y LN): etapa · subetapa · partida · unidad_partida · cantidad_partida. Agrupan las partidas en la ficha de cuenta como la tabla de la hojita de proyección. La cantidad y unidad de la partida (968 m3 de muro) no son las del insumo (1.016,4 m3 de hormigón). Sin estas columnas la ficha muestra los insumos sin agrupar. No intervienen en el cálculo.
 
 ### avance (BASE columnas "% AAAA-MM", acumulado)
-corr_partida · fila_base · periodo (F) · avance_acumulado (N)
+corr_partida · fila_base · periodo (F) · avance_acumulado (N) · ganado_mes (N)
+
+- ganado_mes (agregado 16-12-2026, regla `produccion`): monto ganado por la partida en el mes, de la columna del APU/BASE que suma la fila "ganado" de la hoja CCG (B208 "AAAA-MM M" del APU; B213 la del BASE; B218 "AAAA-MM"). avance_acumulado puede venir vacío en esas filas.
 
 ### ep_obra (FACT, filas REAL de contrato y adicional)
-seccion · n_factura · concepto · fecha (F) · uf_ep (N) · avance_uf (N) · neto_uf (N) · neto_pesos (N) · periodo (F)
+seccion · n_factura · concepto · fecha (F) · uf_ep (N) · avance_uf (N) · neto_uf (N) · neto_pesos (N) · periodo (F) · avance_pesos (N) · utilidad_pesos (N) · gg_pesos (N)
+
+- avance_pesos · utilidad_pesos · gg_pesos (agregado 16-12-2026): columnas L, O y P de FACT. Su suma es el ganado del mes con la regla `ep` (sin anticipo ni retenciones, a diferencia de neto_pesos).
 
 ### adicionales (una fila por adicional)
 origen · fila · n_adicional · descripcion · cc · monto_pesos (N) · monto_uf (N) · uf (N) · ganado (N) · nota
@@ -81,6 +86,7 @@ cc · campo · periodo (F) · monto (N) · motivo · evidencia
 |---|---|
 | presupuesto · ganado · sub_x_ejecutar · oc_x_recibir · stock · gastado | suma `monto` al campo de la cuenta |
 | gasto | suma `monto` al ejecutado del `periodo` |
+| ganado_mes | sin cuenta (cc vacío), por `periodo`: suma `monto` al ganado del mes. Es lo que la fila "ganado" del CCG agrega fuera de FACT o del APU/BASE (ej. LN 200: `=BASE!CO2+J1`, con J1 escrito a mano). No afecta los indicadores de las cuentas |
 | stock_fijo | el stock de la cuenta es `monto` aunque cambie INV (ej. 0 en fierro tras obra gruesa; SF S.03.10.02 = 15.742.272). Se detecta cuando el CCG tiene un valor o una cuenta sin referencias (=0*730) |
 
 evidencia = celda y fórmula del CCG de donde salió. motivo lo completa Novus.
@@ -98,6 +104,11 @@ nivel · hoja · detalle
 - Reajuste: proporcional = presupuesto_uf × (UF ponderada − uf_base_reajuste); uf_partida igual con la UF de cada partida; factor = presupuesto × reajuste_factor (LN).
 - Dinero para comprar = proyección − comprometido.
 - Resultado = presupuesto + reajuste + adicionales − proyección.
+- Ganado y gastado por mes (filas "ganado" y "gastos" de la hoja CCG; su diferencia acumulada es GAN-GAS acumulado), desde primer_mes hasta mes_cerrado:
+  - ganado `ep` = Σ (avance_pesos + utilidad_pesos + gg_pesos) de los ep_obra del periodo, contrato y adicionales.
+  - ganado `produccion` = Σ avance.ganado_mes del periodo.
+  - En ambas reglas se suman los ajustes `ganado_mes` del periodo. Sin regla (cargas antiguas): Σ presupuesto × avance acumulado, diferencia mes a mes.
+  - gastado = gastos del periodo (con ajustes de gasto) de las cuentas del CCG; los de cuentas que no existen ("Z", "#N/A") no.
 - 7000 "Utilidad" (LN) = marcador de utilidad del APU, valor fijo en la web, no es cuenta de costo.
 
 ## Archivo de carga inicial (una vez por obra existente)

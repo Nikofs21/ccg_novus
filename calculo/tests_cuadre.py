@@ -2,7 +2,8 @@
 
 Para cada carga real de CARGAS_PRUEBA_DIR que tenga su "carga inicial" y su "referencia" (valores de la hoja CCG por
 cuenta, generados por validar_carga.py en la carpeta referencias/), importa la carga, calcula con la proyección vigente
-y compara cuenta por cuenta los 13 indicadores (tolerancia $1) y la UF ponderada.
+y compara cuenta por cuenta los 13 indicadores (tolerancia $1) y la UF ponderada. Si la referencia tiene la hoja
+"mensual", compara también el ganado y el gastado de cada mes (filas "ganado" y "gastos" de la hoja CCG).
 
 Única diferencia admitida, y explicada: gastos con período anterior al primer mes del CCG. El CCG no los suma porque no
 tienen columna de mes; la web sí (la carga los informa con un aviso).
@@ -21,7 +22,7 @@ from cargas import tests_reales as tr
 from cargas.importador import importar
 from obras.models import Empresa, Obra
 
-from .motor import CAMPOS, calcular, mes
+from .motor import CAMPOS, calcular, mensual, mes
 
 DIR = settings.CARGAS_PRUEBA_DIR
 TOL = 1.0
@@ -31,6 +32,9 @@ AFECTA_FUERA = {'ejecutado': 1, 'comprometido': 1, 'gastado': 1, 'dinero_para_co
 
 def leer_filas(ruta, hoja):
     wb = openpyxl.load_workbook(ruta, read_only=True, data_only=True)
+    if hoja not in wb.sheetnames:
+        wb.close()
+        return []
     it = wb[hoja].iter_rows(values_only=True)
     enc = next(it, None)
     filas = [dict(zip(enc, r)) for r in it if r and r[0] is not None] if enc else []
@@ -102,6 +106,14 @@ class CuadreContraCCGTest(TestCase):
                             obtenido = web.valor(cc, campo)
                             if abs(obtenido - esperado) > TOL:
                                 diferencias.append(f'{cc} {campo}: CCG {esperado:,.0f} / web {obtenido:,.0f}')
+                    # ganado y gastado de cada mes (filas "ganado" y "gastos" de la hoja CCG; GAN-GAS acumulado)
+                    web_mes = {m: (g, s) for m, g, s in mensual(carga, web)}
+                    for fila in leer_filas(ref, 'mensual'):
+                        m = mes(fila['periodo'])
+                        g, s = web_mes.pop(m, (0.0, 0.0))
+                        if abs(g - (fila['ganado'] or 0)) > TOL or abs(s - (fila['gastado'] or 0)) > TOL:
+                            diferencias.append(f'{m:%Y-%m} ganado CCG {fila["ganado"] or 0:,.0f} / web {g:,.0f}; '
+                                               f'gastado CCG {fila["gastado"] or 0:,.0f} / web {s:,.0f}')
                     self.assertEqual(diferencias, [], f'{nombre}: {len(diferencias)} diferencias')
                     if carga.uf_ponderada_ccg:
                         self.assertAlmostEqual(web.uf_ponderada, carga.uf_ponderada_ccg, places=2)

@@ -85,6 +85,8 @@ def calcular_datos(carga, proyecciones=None, con_ajustes=True):
     if con_ajustes:
         for a in carga.get('ajustes', []):
             campo, cc, monto = a['campo'], a['cc'], a.get('monto') or 0
+            if campo == 'ganado_mes':
+                continue  # de la obra, no de una cuenta: solo lo usa ganado_gastado_mensual
             if campo == 'gasto':
                 S[cc]['ejecutado'] += monto
                 p = mes(a.get('periodo'))
@@ -122,6 +124,66 @@ def calcular_datos(carga, proyecciones=None, con_ajustes=True):
         v['dinero_para_comprar'] = v['proyeccion'] - v['comprometido']
         v['resultado'] = 0 if cc in utilidad else v['presupuesto'] + v['reajuste'] + v['adicionales'] - v['proyeccion']
     return S, gasto_mes, dict(uf_ponderada=h4, uf_total=uf_total, mes_cerrado=mes_cerrado, utilidad=utilidad)
+
+
+def ganado_gastado_mensual(obra, ep_obra, avance, presupuesto, gasto_mes, cuentas, ajustes=()):
+    """[(mes, ganado del mes, gastado del mes)] desde el primer mes hasta el mes cerrado: las filas "ganado" y "gastos"
+    de la hoja CCG (su diferencia acumulada es la fila GAN-GAS acumulado). Misma función en el calculo.py de los scripts.
+
+    Ganado del mes, según obra['ganado_mensual'] (la regla de la fila "ganado" de cada CCG):
+    - 'ep' (BEFCO, "avance EP"): estados de pago REAL del mes: avance + utilidad + gastos generales en pesos, del
+      contrato y de los adicionales (hoja FACT).
+    - 'produccion' (LN, "avance PRODUCCIÓN"): Σ avance.ganado_mes del mes (columna mensual del APU/BASE por partida).
+    - sin regla (cargas antiguas): Σ presupuesto de la partida × avance acumulado, diferencia mes a mes.
+    Con regla, se suman los ajustes 'ganado_mes' (montos que la fila "ganado" del CCG agrega fuera de FACT o del
+    APU/BASE, ej. LN 200: =BASE!CO2+J1 con J1 escrito a mano).
+    Gastado del mes: gastos del mes (con ajustes de gasto) de las cuentas del CCG; los de cuentas que no existen
+    (ej. "Z", "#N/A") el CCG no los suma."""
+    _mes = lambda d: dt.date(d.year, d.month, 1) if d else None  # noqa: E731
+    fin, inicio = _mes(obra.get('mes_cerrado')), _mes(obra.get('primer_mes'))
+    regla = obra.get('ganado_mensual') or ''
+    cuentas = set(cuentas)
+    gasto = collections.defaultdict(float)
+    for (cc, periodo), monto in gasto_mes.items():
+        if periodo and cc in cuentas:
+            gasto[_mes(periodo)] += monto
+    ganado = collections.defaultdict(float)
+    if regla == 'ep':
+        for d in ep_obra:
+            if d.get('periodo'):
+                ganado[_mes(d['periodo'])] += sum(d.get(k) or 0 for k in ('avance_pesos', 'utilidad_pesos', 'gg_pesos'))
+    elif regla == 'produccion':
+        for d in avance:
+            if d.get('periodo'):
+                ganado[_mes(d['periodo'])] += d.get('ganado_mes') or 0
+    if regla:
+        for a in ajustes:
+            if a.get('campo') == 'ganado_mes' and a.get('periodo'):
+                ganado[_mes(a['periodo'])] += a.get('monto') or 0
+    meses = set(gasto) | set(ganado) | {_mes(d['periodo']) for d in avance if d.get('periodo')}
+    fin = fin or (max(meses) if meses else None)
+    inicio = inicio or (min(meses) if meses else None)
+    if not (inicio and fin) or inicio > fin:
+        return []
+    pres = {d['fila_base']: d.get('presupuesto') or 0 for d in presupuesto}
+    serie = collections.defaultdict(dict)
+    if not regla:
+        for d in avance:
+            if d.get('periodo') and d.get('avance_acumulado') is not None:
+                serie[d['fila_base']][_mes(d['periodo'])] = d['avance_acumulado']
+    out, acum_prev, ultimo, m = [], 0.0, {}, inicio
+    while m <= fin:
+        if regla:
+            g = ganado.get(m, 0.0)
+        else:
+            for fila, s in serie.items():
+                if m in s:
+                    ultimo[fila] = s[m]
+            acum = sum(pres.get(fila, 0) * a for fila, a in ultimo.items())
+            g, acum_prev = acum - acum_prev, acum
+        out.append((m, g, gasto.get(m, 0.0)))
+        m = dt.date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+    return out
 
 
 # ------------------------------------------------------------------ desde la base de datos
@@ -199,6 +261,18 @@ def datos_de_carga(carga):
         ep_obra=list(carga.epobra_set.values('neto_uf', 'neto_pesos')),
         ajustes=list(carga.ajuste_set.values('cc', 'campo', 'periodo', 'monto')),
     )
+
+
+def mensual(carga, res):
+    """ganado_gastado_mensual de una Carga de la base de datos (res: su ResultadoCalculo, por los gastos del mes)."""
+    obra = dict(primer_mes=carga.primer_mes, mes_cerrado=carga.mes_cerrado, ganado_mensual=carga.ganado_mensual)
+    return ganado_gastado_mensual(
+        obra,
+        list(carga.epobra_set.values('periodo', 'avance_pesos', 'utilidad_pesos', 'gg_pesos')),
+        list(carga.avancepartida_set.values('fila_base', 'periodo', 'avance_acumulado', 'ganado_mes')),
+        list(carga.partidapresupuesto_set.values('fila_base', 'presupuesto')) if not carga.ganado_mensual else [],
+        res.gasto_mes, carga.cuentacarga_set.values_list('cc', flat=True),
+        list(carga.ajuste_set.filter(campo='ganado_mes').values('campo', 'periodo', 'monto')))
 
 
 def calcular(carga, proyecciones=None):

@@ -1,11 +1,9 @@
 """Arma lo que muestran las pantallas de una obra: indicadores, alertas, familias, gráficos. Todo sale del cálculo
 (calculo.calcular) con las proyecciones vigentes y los conceptos del resultado; aquí no se calcula nada nuevo."""
 import collections
-import datetime as dt
 from dataclasses import dataclass, field
 
-from calculo import CAMPOS, calcular
-from calculo.motor import mes
+from calculo import CAMPOS, calcular, motor
 from cargas.models import Carga
 from proyecciones.models import Cierre
 from proyecciones.servicios import conceptos_vigentes, vigentes
@@ -132,33 +130,9 @@ def cambios_desde_cierre(f):
 
 
 def ganado_gastado_mensual(carga, res):
-    """[(mes, ganado del mes, gastado del mes)]. Ganado = Σ presupuesto de la partida × avance acumulado (diferencia
-    mes a mes); gastado = gastos del mes. Hasta el mes cerrado."""
-    pres = dict(carga.partidapresupuesto_set.values_list('fila_base', 'presupuesto'))
-    avance = collections.defaultdict(dict)
-    for fila, periodo, a in carga.avancepartida_set.values_list('fila_base', 'periodo', 'avance_acumulado'):
-        if periodo:
-            avance[fila][mes(periodo)] = a or 0
-    gasto = collections.defaultdict(float)
-    for (cc, periodo), monto in res.gasto_mes.items():
-        if periodo:
-            gasto[periodo] += monto
-    meses = set(gasto) | {m for v in avance.values() for m in v}
-    fin = mes(carga.mes_cerrado) if carga.mes_cerrado else (max(meses) if meses else None)
-    inicio = mes(carga.primer_mes) if carga.primer_mes else (min(meses) if meses else None)
-    if not (inicio and fin) or inicio > fin:
-        return []
-    out, acum_prev, ultimo = [], 0.0, {}
-    m = inicio
-    while m <= fin:
-        for fila, serie in avance.items():
-            if m in serie:
-                ultimo[fila] = serie[m]
-        acum = sum((pres.get(fila) or 0) * a for fila, a in ultimo.items())
-        out.append((m, acum - acum_prev, gasto.get(m, 0.0)))
-        acum_prev = acum
-        m = dt.date(m.year + (m.month == 12), m.month % 12 + 1, 1)
-    return out
+    """[(mes, ganado del mes, gastado del mes)] hasta el mes cerrado, con la regla de ganado del CCG de la obra
+    (calculo.motor.ganado_gastado_mensual)."""
+    return motor.mensual(carga, res)
 
 
 def resultado_por_cierre(obra, f, maximo=13):

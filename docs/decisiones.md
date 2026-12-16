@@ -51,7 +51,7 @@ Registro de decisiones tomadas al analizar los CCG reales. Si una decisión camb
 ## Pantallas (acordado 10-12-2026)
 - Mismo marco y diseño que Hugin (barra superior, menú, colores Onio, letra Inter Tight, íconos Tabler): LN ya usa Hugin y BEFCO podría usarlo; no deben parecer productos distintos. Contenido del prototipo aprobado con Danilo.
 - "Para revisar en la reunión": comprometido mayor que proyección y SC con saldo bajo (5 %) son alertas; los cambios de proyección desde el último cierre son información (siempre hay cambios), con las 5 cuentas que más cambiaron.
-- El ganado por mes sale del avance de cada partida (BASE/APU) × presupuesto; el gastado, de GASTOS por mes.
+- ~~El ganado por mes sale del avance de cada partida (BASE/APU) × presupuesto~~ (corregido 16-12-2026: no es lo que hace el CCG). El ganado por mes sigue la fila "ganado" de la hoja CCG de cada obra: en BEFCO ("avance EP") son los estados de pago reales del mes (avance + utilidad + gastos generales, contrato y adicionales); en LN ("avance PRODUCCIÓN") es la columna mensual del APU/BASE que suma esa fila. El gastado, los gastos del mes de las cuentas del CCG. Así el GAN-GAS acumulado es el del Excel, y se valida mes a mes en el cuadre contra los CCG reales.
 - Las pantallas ocupan todo el ancho de la ventana, sin tope (acordado 16-12-2026): el CCG es sobre todo tablas anchas y en monitores externos el tope de 1600 px dejaba espacio vacío a los lados.
 
 ## Ficha de cuenta (acordado 12-12-2026)

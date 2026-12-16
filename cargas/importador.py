@@ -22,11 +22,12 @@ from .models import (MODELOS_DETALLE, Adicional, Ajuste, CambioGasto, Carga, Cue
 
 VERSION_FORMATO = '1.0'
 HOJAS_OBLIGATORIAS = ['obra'] + [m.HOJA for m in MODELOS_DETALLE]
-CAMPOS_AJUSTE = {'presupuesto', 'ganado', 'sub_x_ejecutar', 'oc_x_recibir', 'stock', 'gastado', 'gasto', 'stock_fijo'}
+CAMPOS_AJUSTE = {'presupuesto', 'ganado', 'sub_x_ejecutar', 'oc_x_recibir', 'stock', 'gastado', 'gasto', 'stock_fijo', 'ganado_mes'}
 # Columnas de la hoja "obra" que se guardan en Carga (las demás —codigo_obra, nombre_obra, empresa— solo se revisan)
 CAMPOS_OBRA = ['version_formato', 'fecha_corte', 'mes_cerrado', 'primer_mes', 'sistema_origen', 'uf_contrato', 'contrato_uf',
                'adicionales_uf', 'otros_uf', 'uf_por_facturar', 'fecha_uf_por_facturar', 'uf_ponderada_ccg', 'reajuste_metodo',
-               'uf_base_reajuste', 'reajuste_divisor', 'reajuste_factor', 'reajuste_formula', 'hoja_presupuesto']
+               'uf_base_reajuste', 'reajuste_divisor', 'reajuste_factor', 'reajuste_formula', 'hoja_presupuesto', 'ganado_mensual']
+REGLAS_GANADO_MENSUAL = ('', 'ep', 'produccion')
 # Para comparar un gasto contra la carga publicada: todo salvo la fila (cambia si se insertan o borran filas en GASTOS)
 CAMPOS_GASTO_COMPARADOS = [f.name for f in Gasto._meta.concrete_fields if f.name not in ('id', 'carga', 'fila_ccg', 'corr')]
 # Monto que se informa cuando una línea tiene una cuenta que no existe en la hoja "cuentas"
@@ -218,6 +219,9 @@ def leer_obra(hojas, val):
         except ValueError:
             val.append(('bloquea', 'obra', f'columna "{nombre}": valor no válido ({crudo.get(nombre)!r})'))
             datos[nombre] = None
+    datos['ganado_mensual'] = (datos.get('ganado_mensual') or '').strip().lower()
+    if datos['ganado_mensual'] not in REGLAS_GANADO_MENSUAL:
+        val.append(('bloquea', 'obra', f'columna "ganado_mensual": "{datos["ganado_mensual"]}" no es ep ni produccion'))
     return datos
 
 

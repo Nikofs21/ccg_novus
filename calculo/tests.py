@@ -3,7 +3,7 @@ import datetime as dt
 
 from django.test import SimpleTestCase
 
-from .motor import ResultadoCalculo, calcular_datos
+from .motor import ResultadoCalculo, calcular_datos, ganado_gastado_mensual
 
 D = dt.date
 
@@ -76,3 +76,31 @@ class ResultadoObraTest(SimpleTestCase):
         self.assertEqual((r.venta, r.proyeccion_total, r.resultado_obra), (1254, 1104, 150))
         self.assertEqual(r.imprevistos_disponibles, 100)
         self.assertEqual(r.resultado_final(412), 662)
+
+class GanadoGastadoMensualTest(SimpleTestCase):
+    """Filas "ganado" y "gastos" de la hoja CCG (GAN-GAS acumulado), según la regla de ganado de cada CCG."""
+    obra = dict(primer_mes=D(2026, 8, 1), mes_cerrado=D(2026, 10, 1))
+    gastos = {('A', D(2026, 8, 1)): 100, ('A', D(2026, 9, 1)): 50, ('Z', D(2026, 9, 1)): 999, ('A', D(2026, 11, 1)): 7}
+
+    def test_ep_suma_avance_utilidad_y_gastos_generales_de_contrato_y_adicionales(self):
+        ep = [dict(periodo=D(2026, 9, 1), avance_pesos=1000, utilidad_pesos=60, gg_pesos=40, neto_pesos=950),
+              dict(periodo=D(2026, 9, 1), avance_pesos=200, utilidad_pesos=None, gg_pesos=None)]  # adicional
+        out = ganado_gastado_mensual(dict(self.obra, ganado_mensual='ep'), ep, [], [], self.gastos, ['A'])
+        # meses del primero al cerrado; "Z" no es cuenta del CCG y noviembre es posterior al cierre
+        self.assertEqual(out, [(D(2026, 8, 1), 0, 100), (D(2026, 9, 1), 1300, 50), (D(2026, 10, 1), 0, 0)])
+
+    def test_produccion_suma_el_ganado_del_mes_de_cada_partida_y_los_ajustes(self):
+        avance = [dict(fila_base=5, periodo=D(2026, 8, 1), ganado_mes=300), dict(fila_base=6, periodo=D(2026, 8, 1), ganado_mes=20),
+                  dict(fila_base=5, periodo=D(2026, 10, 1), ganado_mes=80, avance_acumulado=0.9)]
+        ajustes = [dict(campo='ganado_mes', periodo=D(2026, 10, 1), monto=5), dict(campo='gasto', periodo=D(2026, 10, 1), monto=1)]
+        out = ganado_gastado_mensual(dict(self.obra, ganado_mensual='produccion'), [], avance, [], self.gastos, ['A'], ajustes)
+        self.assertEqual([g for _, g, _ in out], [320, 0, 85])
+
+    def test_sin_regla_usa_avance_acumulado_por_presupuesto(self):
+        avance = [dict(fila_base=5, periodo=D(2026, 8, 1), avance_acumulado=0.25), dict(fila_base=5, periodo=D(2026, 10, 1), avance_acumulado=0.75)]
+        out = ganado_gastado_mensual(self.obra, [], avance, [dict(fila_base=5, presupuesto=400)], self.gastos, ['A'])
+        self.assertEqual([g for _, g, _ in out], [100, 0, 200])
+
+    def test_ajuste_ganado_mes_no_afecta_las_cuentas(self):
+        S, _, _ = calcular_datos(datos(ajustes=[dict(cc='', campo='ganado_mes', periodo=D(2026, 9, 1), monto=5)]))
+        self.assertNotIn('', S)

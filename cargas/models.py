@@ -67,6 +67,9 @@ class Carga(models.Model):
     reajuste_factor = _numero()
     reajuste_formula = _texto()
     hoja_presupuesto = models.CharField(max_length=60, blank=True)
+    # regla del ganado de cada mes (fila "ganado" de la hoja CCG): 'ep' (estados de pago, BEFCO) o 'produccion'
+    # (columna mensual del APU/BASE, LN). Vacío en cargas antiguas: avance de la partida × presupuesto.
+    ganado_mensual = models.CharField(max_length=20, blank=True)
 
     subida_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='+')
     subida_en = models.DateTimeField(auto_now_add=True)
@@ -143,11 +146,12 @@ class PartidaPresupuesto(DetalleCarga):
 
 class AvancePartida(DetalleCarga):
     HOJA = 'avance'
-    REQUERIDAS = ('corr_partida', 'periodo', 'avance_acumulado')
+    REQUERIDAS = ('corr_partida', 'periodo')
     corr_partida = models.CharField(max_length=40, blank=True, default='')
     fila_base = _entero()
     periodo = _fecha()
     avance_acumulado = _numero()
+    ganado_mes = _numero()  # monto ganado de la partida en el mes (columna mensual del APU/BASE, regla 'produccion')
 
     class Meta:
         verbose_name = 'Avance de partida'
@@ -166,6 +170,10 @@ class EpObra(DetalleCarga):
     neto_uf = _numero()
     neto_pesos = _numero()
     periodo = _fecha()
+    # avance, utilidad y gastos generales en pesos (FACT L, O, P): su suma es el ganado del mes (regla 'ep')
+    avance_pesos = _numero()
+    utilidad_pesos = _numero()
+    gg_pesos = _numero()
 
     class Meta:
         verbose_name = 'Estado de pago de la obra'
