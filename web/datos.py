@@ -35,6 +35,7 @@ class Fila:
     delta: float | None = None          # proyección − proyección del último cierre
     alertas: set = field(default_factory=set)
     utilidad: bool = False
+    factores: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -75,6 +76,26 @@ class Foto:
         return [f for f in self.filas if tipo in f.alertas]
 
 
+def factores(v):
+    """Factores de una cuenta, familia o total (columnas "CF Proy", "CF Mes" y la que divide ambas en la hoja CCG; en
+    familias y total, con las sumas):
+      CF (factor de costo)       = proyección / (presupuesto + adicionales), sin reajuste
+      FR (factor de rendimiento) = gastado / ganado
+      FD (factor de desviación)  = FR / CF
+    Sin denominador quedan en None (el Excel muestra 0). 'rojo': FD mayor que 1; FR mayor que el CF."""
+    def div(a, b):
+        return a / b if b else None
+    cf = div(v['proyeccion'], v['presupuesto'] + v['adicionales'])
+    fr = div(v['gastado'], v['ganado'])
+    fd = div(fr, cf) if fr is not None and cf else None
+    rojo = set()
+    if fd is not None and fd > 1:
+        rojo.add('fd')
+    if fr is not None and cf is not None and fr > cf:
+        rojo.add('fr')
+    return dict(cf=cf, fr=fr, fd=fd, rojo=rojo)
+
+
 def foto(obra, carga):
     proy = vigentes(obra)
     res = calcular(carga, proy)
@@ -91,7 +112,8 @@ def foto(obra, carga):
     filas = []
     for cc, nombre, familia in res.orden:
         v = {c: res.valor(cc, c) for c in CAMPOS}
-        f = Fila(cc=cc, nombre=nombre, familia=familia or 'Sin familia', valores=v, utilidad=cc in res.utilidad)
+        f = Fila(cc=cc, nombre=nombre, familia=familia or 'Sin familia', valores=v, utilidad=cc in res.utilidad,
+                 factores=factores(v))
         if cc in proy_cierre and proy_cierre[cc] is not None:
             f.delta = v['proyeccion'] - proy_cierre[cc]
         if not f.utilidad:
@@ -119,6 +141,7 @@ def foto(obra, carga):
                  hay_delta=any(t['hay_delta'] for t in fams.values()), neg=sum(t['neg'] for t in fams.values()))
     for t in list(fams.values()) + [total]:
         t['venta'] = t['presupuesto'] + t['reajuste'] + t['adicionales']
+        t['factores'] = factores(t)
     return Foto(obra=obra, carga=carga, res=res, filas=filas, conceptos=conceptos, otros=otros,
                 resultado_final=res.resultado_final(otros), ultimo_cierre=ultimo, familias=list(fams.values()), total=total)
 

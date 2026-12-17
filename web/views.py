@@ -23,7 +23,9 @@ COLUMNAS = [
     ('oc_x_recibir', 'OC por recibir', True), ('sub_x_ejecutar', 'SC por ejecutar', True), ('comprometido', 'Comprometido', True),
     ('stock', 'Stock', False), ('proyeccion', 'Proyección', True), ('delta', 'Δ cierre ant.', True),
     ('dinero_para_comprar', 'Dinero p/ comprar', True), ('resultado', 'Resultado', True),
+    ('cf', 'CF', True), ('fr', 'FR', True), ('fd', 'FD', True),
 ]
+FACTORES = ('cf', 'fr', 'fd')  # factor de costo, de rendimiento y de desviación (datos.factores)
 ALERTAS = {'neg': 'Comprometido mayor que proyección', 'low': 'Subcontrato con saldo bajo', 'chg': 'Proyección distinta al último cierre'}
 
 
@@ -96,11 +98,13 @@ def cuentas(request, obra_id):
         grupos = []
         for x in filas:
             if not grupos or grupos[-1]['familia'] != x.familia:
-                grupos.append(dict(familia=x.familia, filas=[], sub={k: 0.0 for k, _, _ in COLUMNAS}))
+                grupos.append(dict(familia=x.familia, filas=[], sub={k: 0.0 for k, _, _ in COLUMNAS if k not in FACTORES}))
             grupos[-1]['filas'].append(x)
-            for k, _, _ in COLUMNAS:
+            for k in grupos[-1]['sub']:
                 grupos[-1]['sub'][k] += (x.delta or 0) if k == 'delta' else x.valores[k]
-        ctx.update(grupos=grupos, columnas=COLUMNAS, alertas=ALERTAS, q=request.GET.get('q', ''), fam=fam, alerta=alerta,
+        for g in grupos:
+            g['factores'] = datos.factores(g['sub'])
+        ctx.update(grupos=grupos, columnas=COLUMNAS, factores=FACTORES, alertas=ALERTAS, q=request.GET.get('q', ''), fam=fam, alerta=alerta,
                    familias=[t['nombre'] for t in f.familias], n_filas=len(filas),
                    conteo={k: len(f.alertas(k)) for k in ALERTAS})
     return render(request, 'web/cuentas.html', ctx)

@@ -34,16 +34,17 @@
 
 <div class="ccg-tw"><table class="ccg-t ccg-cuentas" id="tabla-cuentas">
     <thead><tr><th class="l">Cuenta</th><th class="l">Nombre</th>
-      {% for k, t, v in columnas %}<th data-col="{{ k }}">{{ t }}</th>{% endfor %}</tr></thead>
+      {% for k, t, v in columnas %}<th data-col="{{ k }}"{% if k == 'cf' %} title="Factor de costo: proyección / (presupuesto + adicionales)"{% elif k == 'fr' %} title="Factor de rendimiento: gastado / ganado. En rojo si supera el CF"{% elif k == 'fd' %} title="Factor de desviación: FR / CF. En rojo si supera 1"{% endif %}>{{ t }}</th>{% endfor %}</tr></thead>
     {% for g in grupos %}
     <tbody class="grupo{% if not q and not fam and not alerta %} cerrado{% endif %}">
       <tr class="fam" tabindex="0" aria-expanded="{% if q or fam or alerta %}true{% else %}false{% endif %}"><td class="l" colspan="2"><i class="ti ti-chevron-right fam-flecha"></i> {{ g.familia }} <span class="ccg-muted fam-n">{{ g.filas|length }}</span></td>
-        {% for k, t, v in columnas %}<td data-col="{{ k }}">{% if k == 'delta' %}{{ g.sub|get:k|mm_signo }}{% else %}{{ g.sub|get:k|mm }}{% endif %}</td>{% endfor %}</tr>
+        {% for k, t, v in columnas %}<td data-col="{{ k }}"{% if k in g.factores.rojo %} class="neg"{% endif %}>{% if k == 'delta' %}{{ g.sub|get:k|mm_signo }}{% elif k in factores %}{{ g.factores|get:k|factor }}{% else %}{{ g.sub|get:k|mm }}{% endif %}</td>{% endfor %}</tr>
       {% for x in g.filas %}
         <tr class="click {% if 'neg' in x.alertas %}alerta{% endif %}" data-href="{% url 'ficha' obra.pk x.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}"><td class="l ccg-mono"><a href="{% url 'ficha' obra.pk x.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}">{{ x.cc }}</a></td><td class="l">{{ x.nombre }}</td>
           {% for k, t, v in columnas %}
             {% if k == 'delta' %}<td data-col="delta" class="{{ x.delta|clase_delta }}">{% if x.delta is not None %}{{ x.delta|mm_signo }}{% else %}—{% endif %}</td>
             {% elif k == 'dinero_para_comprar' %}<td data-col="{{ k }}" class="{% if 'neg' in x.alertas %}neg b{% endif %}">{{ x.valores|get:k|mm }}</td>
+            {% elif k in factores %}<td data-col="{{ k }}" class="{% if k in x.factores.rojo %}neg b{% endif %}">{{ x.factores|get:k|factor }}</td>
             {% elif k == 'proyeccion' %}<td data-col="{{ k }}" class="b">{{ x.valores|get:k|mm }}</td>
             {% else %}<td data-col="{{ k }}">{{ x.valores|get:k|mm }}</td>{% endif %}
           {% endfor %}</tr>

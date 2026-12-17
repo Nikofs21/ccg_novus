@@ -47,6 +47,12 @@ def num_cl(v, dec=2):
 
 
 @register.filter
+def factor(v):
+    """Factor (CF, FR, FD) con dos decimales: 0,99 · 1,15. Sin valor (división por cero): —"""
+    return '—' if v is None else _miles(float(v), 2)
+
+
+@register.filter
 def pesos_signo(v):
     """Diferencia en pesos con signo: +1.234 / −1.234 / 0"""
     if v is None:

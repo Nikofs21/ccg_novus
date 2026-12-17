@@ -28,6 +28,11 @@
     <div class="stat-sub"><span id="k-vs-ppto"></span>{% if proy_cierre is not None %} · <span id="k-vs-cierre"></span> vs cierre{% endif %}</div></div>
   <div class="stat-card"><div class="num" id="k-dpc" data-ind="dinero_para_comprar">{{ v.dinero_para_comprar|pesos }}</div><div class="label">Dinero para comprar</div>
     <div class="stat-sub">proyección − comprometido</div></div>
+  {% if fila %}<div class="stat-card ficha-factores" id="factores" data-base="{{ v.presupuesto|suma:v.adicionales|stringformat:'.6f' }}" data-fr="{% if fila.factores.fr is not None %}{{ fila.factores.fr|stringformat:'.10f' }}{% endif %}">
+    <div class="num"><span title="Factor de costo: proyección / (presupuesto + adicionales)">CF <b id="f-cf">{{ fila.factores.cf|factor }}</b></span>
+      <span title="Factor de rendimiento: gastado / ganado. En rojo si supera el CF" id="f-fr-c" class="{% if 'fr' in fila.factores.rojo %}neg{% endif %}">FR <b id="f-fr">{{ fila.factores.fr|factor }}</b></span>
+      <span title="Factor de desviación: FR / CF. En rojo si supera 1" id="f-fd-c" class="{% if 'fd' in fila.factores.rojo %}neg{% endif %}">FD <b id="f-fd">{{ fila.factores.fd|factor }}</b></span></div>
+    <div class="label">Factores</div><div class="stat-sub">costo · rendimiento · desviación</div></div>{% endif %}
 </div>
 
 <div class="ficha-grid">

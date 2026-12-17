@@ -15,6 +15,7 @@ from obras.models import Cuenta, Empresa, Obra
 from proyecciones import servicios as sp
 from proyecciones.models import Comentario, Proyeccion
 
+from .datos import factores
 from .ficha import _cantidad_y_pu
 from .templatetags.ccg import mm, mm_signo, pct
 
@@ -270,3 +271,26 @@ class CantidadPuInsumoTest(SimpleTestCase):
         self.assertEqual(_cantidad_y_pu(None), vacio)
         self.assertEqual(_cantidad_y_pu([(1000, 0, 'kg')]), vacio)
         self.assertEqual(_cantidad_y_pu([(1000, 10, 'kg'), (1000, 10, 'm3')]), vacio)
+
+
+class FactoresTest(SimpleTestCase):
+    def v(self, **kw):
+        base = dict(proyeccion=0.0, presupuesto=0.0, adicionales=0.0, reajuste=0.0, gastado=0.0, ganado=0.0)
+        base.update(kw)
+        return base
+
+    def test_formulas_del_ccg(self):
+        # CF = proyección / (presupuesto + adicionales), sin reajuste; FR = gastado / ganado; FD = FR / CF
+        f = factores(self.v(proyeccion=110, presupuesto=90, adicionales=10, reajuste=50, gastado=60, ganado=50))
+        self.assertAlmostEqual(f['cf'], 1.1)
+        self.assertAlmostEqual(f['fr'], 1.2)
+        self.assertAlmostEqual(f['fd'], 1.2 / 1.1)
+        self.assertEqual(f['rojo'], {'fr', 'fd'})  # FR mayor que el CF; FD mayor que 1
+
+    def test_cf_sobre_uno_no_es_rojo_si_rinde(self):
+        f = factores(self.v(proyeccion=120, presupuesto=100, gastado=55, ganado=50))
+        self.assertEqual(f['rojo'], set())  # CF 1,2 es normal; FR 1,1 < CF; FD < 1
+
+    def test_sin_denominador(self):
+        f = factores(self.v(proyeccion=10, gastado=5))
+        self.assertEqual((f['cf'], f['fr'], f['fd'], f['rojo']), (None, None, None, set()))

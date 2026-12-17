@@ -162,6 +162,18 @@
     numeros();
   }
 
+  // CF y FD cambian con la proyección (FR no: gastado / ganado). Misma regla que datos.factores.
+  function factores(t, err) {
+    var caja = document.getElementById('factores'); if (!caja) return;
+    var base = parseFloat(caja.dataset.base) || 0, fr = caja.dataset.fr === '' ? null : parseFloat(caja.dataset.fr);
+    var cf = (!err && base) ? t / base : null, fd = (fr !== null && cf) ? fr / cf : null;
+    var f2 = function (x) { return x === null ? '—' : miles(x, 2); };
+    document.getElementById('f-cf').textContent = f2(cf);
+    document.getElementById('f-fd').textContent = f2(fd);
+    document.getElementById('f-fd-c').classList.toggle('neg', fd !== null && fd > 1);
+    document.getElementById('f-fr-c').classList.toggle('neg', fr !== null && cf !== null && fr > cf);
+  }
+
   // solo números (sin repintar, para no perder el foco mientras se escribe)
   function numeros() {
     var t = total(), err = hayError();
@@ -180,6 +192,7 @@
     if (k) { k.textContent = err ? '—' : pesos(dpc); k.classList.toggle('neg', !err && Math.round(dpc) < 0); }
     k = document.getElementById('k-vs-ppto'); if (k) k.textContent = err ? '' : signo(t - D.venta) + ' vs ppto';
     k = document.getElementById('k-vs-cierre'); if (k && D.proy_cierre !== null) k.textContent = err ? '' : signo(t - D.proy_cierre);
+    factores(t, err);
     var b = document.getElementById('b-cero');
     if (b) { b.disabled = err || Math.round(dpc) === 0; b.innerHTML = 'Dejar dinero para comprar en 0 <span class="ccg-muted">(' + signo(-dpc) + ')</span>'; }
     var ch = cambiado();
