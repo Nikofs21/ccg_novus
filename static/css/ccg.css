@@ -247,3 +247,5 @@
   .ficha-grid { grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); }
   .ficha-partidas { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
 }
+/* acciones del panel de partidas: traspasar a la hojita e insumos (acordado 2026-12-16) */
+.ficha-partidas-acc { display: inline-flex; align-items: center; gap: 10px; }

@@ -87,7 +87,7 @@
     return { texto: formula ? formula : numero(valor, dec), valor: valor, formula: formula || '', error: false, dec: dec };
   }
   function linea(d) {
-    return { id: ++sec, seccion: d.seccion || '', descripcion: d.descripcion || '', unidad: d.unidad || '',
+    return { id: ++sec, seccion: d.seccion || '', descripcion: d.descripcion || '', unidad: d.unidad || '', origen: d.origen || '',
              cant: celda(d.cantidad, d.formula_cantidad, CANT), precio: celda(d.precio_unitario, d.formula_precio, PESOS) };
   }
   var S;
@@ -272,7 +272,7 @@
       version: D.version, motivo: document.getElementById('motivo').value, total: total(),
       monto: { valor: S.monto.valor, formula: S.monto.formula },
       lineas: S.lineas.map(function (l) {
-        return { seccion: l.seccion, descripcion: l.descripcion, unidad: l.unidad, total: totalLinea(l),
+        return { seccion: l.seccion, descripcion: l.descripcion, unidad: l.unidad, total: totalLinea(l), origen: l.origen || '',
                  cantidad: { valor: l.cant.valor, formula: l.cant.formula }, precio: { valor: l.precio.valor, formula: l.precio.formula } };
       })
     };
@@ -298,6 +298,30 @@
       document.querySelectorAll('.ficha-tab').forEach(function (p) { p.hidden = p.dataset.panel !== b.dataset.tab; });
     });
   });
+  // ---------------------------------------------------------------- traspasar insumos del presupuesto (acordado 16-12-2026)
+  // Agrega una sección con los insumos de las partidas (cantidad × P.U. = presupuesto). Solo cambia el borrador en pantalla.
+  var SEC_PPTO = 'Presupuesto';
+  var bt = document.getElementById('traspasar');
+  if (bt) bt.addEventListener('click', function () {
+    var ins = D.insumos || []; if (!ins.length || !editable) return;
+    var suma = 0; ins.forEach(function (i) { suma += i.cantidad * i.precio_unitario; });
+    var ya = S.lineas.some(function (l) { return l.seccion === SEC_PPTO; });
+    var antes = total();
+    if (!confirm((ya ? 'La hojita ya tiene una sección "' + SEC_PPTO + '": se agregaría de nuevo.\n\n' : '') +
+                 (ins.length === 1 ? 'Se agrega 1 línea' : 'Se agregan ' + ins.length + ' líneas') + ' del presupuesto por ' + pesos(suma) + '.\nLa proyección pasa de ' + pesos(antes) +
+                 ' a ' + pesos(antes + suma) + '.\n\nNo se guarda nada hasta "Guardar proyección". ¿Continuar?')) return;
+    if (!S.lineas.length && S.monto.valor) {  // con monto directo: el monto pasa a ser una línea, como "Armar hojita"
+      S.lineas = [{ id: ++sec, seccion: 'Detalle', descripcion: 'Proyección anterior', unidad: 'gl', origen: '', cant: celda(1, '', CANT),
+                    precio: { texto: S.monto.texto, valor: S.monto.valor, formula: S.monto.formula, error: S.monto.error, dec: PESOS } }];
+    }
+    ins.forEach(function (i) {
+      S.lineas.push(linea({ seccion: SEC_PPTO, descripcion: i.descripcion, unidad: i.unidad, cantidad: i.cantidad,
+                            precio_unitario: i.precio_unitario, origen: 'presupuesto' }));
+    });
+    pintar();
+    document.getElementById('hojita').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
   var vi = document.getElementById('ver-insumos');
   if (vi) vi.addEventListener('change', function () { document.getElementById('partidas').classList.toggle('sin-insumos', !vi.checked); });
   var barras = document.querySelectorAll('.ficha-barra-h'), max = 0;

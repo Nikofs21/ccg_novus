@@ -59,7 +59,8 @@
   <aside class="ccg-panel ficha-partidas" id="partidas">
     <div class="ccg-cabeza">
       <div class="ccg-panel-t">Partidas del presupuesto</div>
-      {% if agrupadas %}<label class="ccg-small ccg-muted"><input type="checkbox" id="ver-insumos" checked> insumos</label>{% endif %}
+      <span class="ficha-partidas-acc">{% if traspasar %}<button type="button" class="ficha-btn" id="traspasar" title="Agrega a la hojita una sección con los insumos del presupuesto (cantidad y P.U.). No se guarda hasta Guardar proyección.">Traspasar a la hojita</button>{% endif %}
+        {% if agrupadas %}<label class="ccg-small ccg-muted"><input type="checkbox" id="ver-insumos" checked> insumos</label>{% endif %}</span>
     </div>
     <p class="ccg-muted ccg-small">Lo que el presupuesto incluye en esta cuenta (hoja {{ carga.hoja_presupuesto|default:"BASE" }}).</p>
     {% if arbol %}

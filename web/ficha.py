@@ -64,6 +64,31 @@ def _cantidad_y_pu(filas):
     return dict(cantidad=cantidad, unidad=filas[0][2], pu=sum(ppto for ppto, _, _ in filas) / cantidad)
 
 
+def es_mano_de_obra(cc):
+    """Cuentas de mano de obra (acordado 16-12-2026): en BEFCO empiezan con "O", en LN con "6". A ellas no se traspasan
+    insumos del presupuesto: la mano de obra va a su subcontrato o a su cuenta."""
+    return str(cc)[:1] in ('O', '6')
+
+
+def insumos_para_hojita(lista):
+    """Líneas para "Traspasar a la hojita": los insumos de las partidas de la cuenta, juntando el mismo insumo (descripción,
+    unidad y P.U.) de distintas partidas. Cantidad × P.U. = presupuesto, así la sección suma lo mismo que las partidas.
+    Insumo sin precio o con unidades distintas: 1 gl por su presupuesto."""
+    out = collections.OrderedDict()
+    for p in lista:
+        for i in p.insumos:
+            if i['pu']:
+                clave = (i['descripcion'], i['unidad'], round(i['pu'], 6))
+                li = out.setdefault(clave, dict(descripcion=i['descripcion'], unidad=i['unidad'], cantidad=0.0,
+                                                precio_unitario=i['pu']))
+                li['cantidad'] += i['cantidad']
+            elif i['presupuesto']:
+                clave = (i['descripcion'], 'gl', None)
+                li = out.setdefault(clave, dict(descripcion=i['descripcion'], unidad='gl', cantidad=1.0, precio_unitario=0.0))
+                li['precio_unitario'] += i['presupuesto']
+    return list(out.values())
+
+
 def arbol_partidas(lista):
     """[(etapa, [(subetapa, [Partida])])] para mostrar los títulos una sola vez."""
     out = []
@@ -163,7 +188,7 @@ def hojita(cuenta):
         return None, [], 0
     lineas = [dict(seccion=li.seccion, descripcion=li.descripcion, unidad=li.unidad, cantidad=li.cantidad,
                    precio_unitario=li.precio_unitario, formula_cantidad=li.formula_cantidad, formula_precio=li.formula_precio,
-                   total=li.total)
+                   total=li.total, origen=li.origen)
               for li in p.lineas.all()]
     return p, lineas, p.version
 

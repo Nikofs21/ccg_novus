@@ -68,6 +68,7 @@ Registro de decisiones tomadas al analizar los CCG reales. Si una decisión camb
 - Cuenta sin hojita: monto directo (también acepta cálculo). "Armar hojita" convierte el monto en la primera línea, sin cambiar la proyección. Al quitar todas las líneas vuelve a monto directo (en 0).
 - "Dejar dinero para comprar en 0" ajusta el borrador en pantalla (línea de ajuste o monto); se guarda con el resto.
 - Insumos de las partidas con cantidad, unidad y P.U. (acordado 16-12-2026); en la partida no va P.U. La cantidad es presupuesto ÷ P.U. (en LN la del BASE es por unidad de partida), así cantidad × P.U. da el presupuesto; con precios distintos el P.U. es el promedio ponderado.
+- **Traspasar a la hojita** (acordado 16-12-2026): botón en las partidas que agrega a la hojita una sección "Presupuesto" con los insumos de la cuenta (el mismo insumo de distintas partidas se junta si tiene igual unidad y P.U.; sin precio, 1 gl por su presupuesto). Cantidad × P.U. = presupuesto. Pide confirmación con el monto que se agrega; si la hojita era monto directo, el monto pasa a ser una línea. No se guarda hasta "Guardar proyección". No aparece en cuentas de mano de obra (BEFCO "O…", LN "6…"): la mano de obra va a su subcontrato o a su cuenta. Las líneas quedan con origen "presupuesto".
 - Pestañas: comprometido (SC con avance y saldo, OC por recibir, con sus líneas), gastos por mes (clic en un mes → sus gastos), cierres e historial (antes y después de cada cambio).
 
 ## Identificadores

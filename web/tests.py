@@ -16,7 +16,7 @@ from proyecciones import servicios as sp
 from proyecciones.models import Comentario, Proyeccion
 
 from .datos import factores, serie_gangas
-from .ficha import _cantidad_y_pu
+from .ficha import Partida, _cantidad_y_pu, es_mano_de_obra, insumos_para_hojita
 from .templatetags.ccg import mm, mm_signo, pct
 
 D = dt.datetime
@@ -321,3 +321,20 @@ class SerieGanGasTest(SimpleTestCase):
     def test_sin_ganado_muestra_todos(self):
         serie, previo = serie_gangas(self.obra, self.f, [(m, 0, s) for m, _, s in self.meses])
         self.assertEqual((len(serie), previo), (4, 0))
+
+
+class TraspasoHojitaTest(SimpleTestCase):
+    def test_junta_el_mismo_insumo_y_suma_el_presupuesto(self):
+        ins = lambda d, u, q, pu: dict(descripcion=d, unidad=u, cantidad=q, pu=pu, presupuesto=(q or 0) * (pu or 0) if pu else 500, detalle=[])  # noqa: E731
+        p1 = Partida('E', 'S', 'Muro', 'm3', 10, insumos=[ins('Hormigón', 'm3', 10, 90000), ins('Flete', '', None, None)])
+        p2 = Partida('E', 'S', 'Losa', 'm3', 5, insumos=[ins('Hormigón', 'm3', 5, 90000), ins('Hormigón', 'm3', 2, 95000)])
+        out = insumos_para_hojita([p1, p2])
+        self.assertEqual([(x['descripcion'], x['cantidad'], x['precio_unitario']) for x in out],
+                         [('Hormigón', 15, 90000), ('Flete', 1, 500), ('Hormigón', 2, 95000)])
+        self.assertEqual(sum(x['cantidad'] * x['precio_unitario'] for x in out), 15 * 90000 + 500 + 2 * 95000)
+
+    def test_cuentas_de_mano_de_obra(self):
+        self.assertTrue(es_mano_de_obra('O.07.01.01'))
+        self.assertTrue(es_mano_de_obra('6010'))
+        self.assertFalse(es_mano_de_obra('M.03.02.01'))
+        self.assertFalse(es_mano_de_obra('2050'))

@@ -164,11 +164,14 @@ def ficha(request, obra_id, cc):
             ajustes_comprometido=[a for a in ajs if a['campo'] in ('sub_x_ejecutar', 'oc_x_recibir', 'gasto')],
             gasto_mensual=fd.gasto_mensual(f.res, cc), cierres=fd.cierres(obra, cc, v['proyeccion']),
             proy_cierre=fila.valores['proyeccion'] - fila.delta if fila and fila.delta is not None else None,
+            traspasar=puede_editar and not fd.es_mano_de_obra(cc) and any(i['presupuesto'] for p in lista_partidas for i in p.insumos),
         )
         ctx['datos_hojita'] = dict(
             url=reverse('guardar_proyeccion', args=[obra.pk, cuenta.cc]), version=version, puede_editar=puede_editar,
             lineas=[{k: li[k] for k in ('seccion', 'descripcion', 'unidad', 'cantidad', 'precio_unitario', 'formula_cantidad',
-                                        'formula_precio')} for li in lineas],
+                                        'formula_precio', 'origen')} for li in lineas],
+            # "Traspasar a la hojita": insumos del presupuesto (no en cuentas de mano de obra)
+            insumos=[] if fd.es_mano_de_obra(cc) else fd.insumos_para_hojita(lista_partidas),
             monto_directo=ctx['monto_directo'], formula_monto=ctx['formula_monto'], total_guardado=ctx['total_guardado'],
             comprometido=v['comprometido'], venta=ctx['venta'], proy_cierre=ctx['proy_cierre'],
             descripcion_ajuste=sp.DESCRIPCION_AJUSTE)
