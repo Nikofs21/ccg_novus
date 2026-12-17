@@ -64,9 +64,12 @@ def resumen(request, obra_id):
         top, n_cambios, total_cambios = datos.cambios_desde_cierre(f)
         serie = datos.resultado_por_cierre(obra, f)
         modo = 'acum' if request.GET.get('grafico') == 'acum' else 'mes'
+        gangas, previo = datos.serie_gangas(obra, f, meses)
+        empresa = obra.empresa.nombre if f.res.utilidad_empresa is not None else None  # utilidad de la empresa: obras en UF
         ctx.update(
             modo=modo,
-            grafico=graficos.linea_acumulada(meses) if modo == 'acum' else graficos.barras_ganado_gastado(meses),
+            grafico=(graficos.linea_acumulada if modo == 'acum' else graficos.barras_ganado_gastado)(gangas, empresa),
+            gastos_previos=previo, primer_mes=gangas[0].mes if gangas else None,
             hay_ganado=any(g for _, g, _ in meses),
             gan_gas=sum(g - s for _, g, s in meses),
             top_cambios=top, n_cambios=n_cambios, total_cambios=total_cambios,

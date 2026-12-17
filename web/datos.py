@@ -1,6 +1,7 @@
 """Arma lo que muestran las pantallas de una obra: indicadores, alertas, familias, gráficos. Todo sale del cálculo
 (calculo.calcular) con las proyecciones vigentes y los conceptos del resultado; aquí no se calcula nada nuevo."""
 import collections
+import datetime as dt
 from dataclasses import dataclass, field
 
 from calculo import CAMPOS, calcular, motor
@@ -156,6 +157,45 @@ def ganado_gastado_mensual(carga, res):
     """[(mes, ganado del mes, gastado del mes)] hasta el mes cerrado, con la regla de ganado del CCG de la obra
     (calculo.motor.ganado_gastado_mensual)."""
     return motor.mensual(carga, res)
+
+
+@dataclass
+class MesGanGas:
+    mes: object
+    ganado: float
+    gastado: float
+    acumulado: float                    # GAN − GAS acumulado, con los gastos anteriores al primer avance
+    utilidad_obra: float | None = None  # venta − proyección presentada en el cierre de ese mes
+    utilidad_empresa: float | None = None  # obras en UF: lo que cobra la empresa − proyección, en ese cierre
+
+    @property
+    def gan_gas(self):
+        return self.ganado - self.gastado
+
+
+def serie_gangas(obra, f, meses):
+    """Serie del gráfico GAN-GAS por mes (acordado 16-12-2026): parte en el primer mes con avance (ganado); los gastos de
+    los meses anteriores no se muestran como mes pero entran al gastado acumulado. Si ningún mes tiene ganado, se muestran
+    todos. Las utilidades son las que se presentaron en el cierre de cada mes (congeladas); el mes cerrado de la carga,
+    si aún no se cierra en la web, va con los valores de hoy. Devuelve (serie, gastos anteriores al primer mes)."""
+    primero = next((k for k, (_, g, _) in enumerate(meses) if round(g)), 0)
+    previo = sum(s for _, _, s in meses[:primero])
+    cierres = {c.periodo: c for c in obra.cierres.filter(estado=Cierre.Estado.VIGENTE)}
+    meses = [(dt.date(m.year, m.month, 1), g, s) for m, g, s in meses]
+    mc = f.res.mes_cerrado
+    actual = dt.date(mc.year, mc.month, 1) if mc else None
+    serie, acc = [], -previo
+    for m, g, s in meses[primero:]:
+        acc += g - s
+        c = cierres.get(m)
+        if c:
+            uo, ue = c.resultado, c.utilidad_empresa
+        elif m == actual:
+            uo, ue = f.res.resultado_obra, f.res.utilidad_empresa
+        else:
+            uo = ue = None
+        serie.append(MesGanGas(mes=m, ganado=g, gastado=s, acumulado=acc, utilidad_obra=uo, utilidad_empresa=ue))
+    return serie, previo
 
 
 def resultado_por_cierre(obra, f, maximo=13):

@@ -15,7 +15,7 @@ from obras.models import Cuenta, Empresa, Obra
 from proyecciones import servicios as sp
 from proyecciones.models import Comentario, Proyeccion
 
-from .datos import factores
+from .datos import factores, serie_gangas
 from .ficha import _cantidad_y_pu
 from .templatetags.ccg import mm, mm_signo, pct
 
@@ -294,3 +294,30 @@ class FactoresTest(SimpleTestCase):
     def test_sin_denominador(self):
         f = factores(self.v(proyeccion=10, gastado=5))
         self.assertEqual((f['cf'], f['fr'], f['fd'], f['rojo']), (None, None, None, set()))
+
+
+class SerieGanGasTest(SimpleTestCase):
+    """Gráfico GAN-GAS por mes: parte en el primer mes con avance; gastos anteriores solo en el acumulado; utilidades del
+    cierre de cada mes, y del mes cerrado de la carga con los valores de hoy."""
+    def setUp(self):
+        from types import SimpleNamespace as N
+        cierre = N(periodo=dt.date(2026, 9, 1), resultado=-5e6, utilidad_empresa=None)
+        self.obra = N(cierres=N(filter=lambda **kw: [cierre]))
+        self.f = N(res=N(mes_cerrado=dt.date(2026, 10, 1), resultado_obra=-8e6, utilidad_empresa=90e6))
+        self.meses = [(dt.date(2026, 7, 1), 0, 3e6), (dt.date(2026, 8, 1), 0, 1e6),
+                      (dt.date(2026, 9, 1), 20e6, 15e6), (dt.date(2026, 10, 1), 30e6, 25e6)]
+
+    def test_parte_en_el_primer_avance_y_acumula_gastos_previos(self):
+        serie, previo = serie_gangas(self.obra, self.f, self.meses)
+        self.assertEqual(previo, 4e6)
+        self.assertEqual([p.mes.month for p in serie], [9, 10])
+        self.assertEqual([p.acumulado for p in serie], [1e6, 6e6])  # −4 + 5, + 5: igual al GAN-GAS del Excel
+
+    def test_utilidades_por_cierre(self):
+        serie, _ = serie_gangas(self.obra, self.f, self.meses)
+        self.assertEqual((serie[0].utilidad_obra, serie[0].utilidad_empresa), (-5e6, None))  # cierre histórico
+        self.assertEqual((serie[1].utilidad_obra, serie[1].utilidad_empresa), (-8e6, 90e6))  # mes cerrado de la carga
+
+    def test_sin_ganado_muestra_todos(self):
+        serie, previo = serie_gangas(self.obra, self.f, [(m, 0, s) for m, _, s in self.meses])
+        self.assertEqual((len(serie), previo), (4, 0))

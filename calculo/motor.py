@@ -235,6 +235,14 @@ class ResultadoCalculo:
         return self.venta - self.proyeccion_total
 
     @property
+    def utilidad_empresa(self):
+        """Obras en UF (BEFCO): UF del contrato + adicionales (FACT!G4) × UF promedio (FACT!H4) − proyección. Es lo que
+        cobra la empresa menos lo que gasta; distinta de la utilidad de obra (venta − proyección). None si no hay UF."""
+        if not self.uf_total or self.uf_ponderada is None:
+            return None
+        return self.uf_total * self.uf_ponderada - self.proyeccion_total
+
+    @property
     def imprevistos_disponibles(self):
         """Lo que queda de imprevistos: su proyección menos lo ya comprometido en la cuenta. Cubre las dos formas de
         usarlos (traspasar proyección a otra cuenta, o cargar gastos/OC/SC directo a la cuenta de imprevistos)."""

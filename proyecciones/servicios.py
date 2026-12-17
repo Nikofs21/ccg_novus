@@ -162,7 +162,8 @@ def cerrar_periodo(obra, periodo, usuario):
     otros = sum(c['monto'] for c in conceptos)
     cierre = Cierre.objects.create(obra=obra, periodo=periodo, carga=carga, cerrado_por=usuario, venta=res.venta,
                                    proyeccion_total=res.proyeccion_total, resultado=res.resultado_obra,
-                                   imprevistos=res.imprevistos_disponibles, conceptos=conceptos, resultado_final=res.resultado_final(otros))
+                                   imprevistos=res.imprevistos_disponibles, conceptos=conceptos, resultado_final=res.resultado_final(otros),
+                                   utilidad_empresa=res.utilidad_empresa)
     filas = []
     for cuenta in obra.cuentas.all():
         p = proys.get(cuenta.pk)

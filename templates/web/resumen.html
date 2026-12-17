@@ -30,7 +30,7 @@
 
 <div class="ccg-cols2">
   <div>
-    <div class="section-title"><span>{% if modo == 'acum' %}GAN − GAS acumulado{% else %}Ganado vs gastado por mes{% endif %}</span></div>
+    <div class="section-title"><span>GAN-GAS por mes{% if modo == 'acum' %} · acumulado{% endif %}</span></div>
     <div class="ccg-panel ccg-grafico">
       <div class="ccg-cabeza">
         <div class="ccg-leyenda">{% if modo == 'mes' %}<span class="sw ganado"></span> ganado <span class="sw gastado"></span> gastado{% endif %}</div>
@@ -40,6 +40,7 @@
         </div>
       </div>
       {{ grafico }}
+      {% if hay_ganado and gastos_previos %}<p class="ccg-muted ccg-small">Parte en {{ primer_mes|date:"m-Y" }}, el primer mes con avance. Los gastos anteriores ({{ gastos_previos|mm }} MM$) no tienen ganado: entran solo al acumulado.</p>{% endif %}
       {% if not hay_ganado %}<p class="ccg-muted ccg-small">Esta carga no trae el avance de las partidas, así que el ganado por mes aparece en 0.</p>{% endif %}
     </div>
 

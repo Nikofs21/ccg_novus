@@ -1,4 +1,6 @@
 """Gráficos SVG simples hechos en el servidor (sin librerías): se ven igual en cualquier navegador y no cargan nada externo."""
+import json
+
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
@@ -22,61 +24,84 @@ def _escala(lo, hi, pasos=4):
     return math.floor(lo / paso) * paso, math.ceil(hi / paso) * paso, paso
 
 
-def barras_ganado_gastado(meses, W=760, H=240):
-    """meses: [(fecha, ganado, gastado)]. Barras dobles por mes."""
-    if not meses:
-        return ''
-    L, R, T, B = 52, 10, 10, 28
-    hi = max(max(g, s) for _, g, s in meses) or 1
-    lo0, hi0, paso = _escala(min(0, min(min(g, s) for _, g, s in meses)), hi)
-    y = lambda v: T + (H - T - B) * (1 - (v - lo0) / (hi0 - lo0))  # noqa: E731
-    bw = (W - L - R) / len(meses)
-    out = []
-    v = lo0
+def con_tarjeta(svg, puntos):
+    """Envuelve un gráfico para que muestre la tarjeta del mes al pasar el mouse (static/js/graficos.js), como los gráficos
+    del informe de obra de Hugin. puntos: [dict(x=posición 0–1 en el ancho, titulo=..., filas=[(etiqueta, valor, clase)])].
+    Sirve para cualquier gráfico: solo hay que decir dónde está cada punto y qué mostrar."""
+    datos = json.dumps(puntos, ensure_ascii=False)
+    return mark_safe(f'<div class="g-hover" data-puntos="{escape(datos)}">{svg}</div>')
+
+
+def _filas_tarjeta(p, empresa):
+    """Lo que muestra la tarjeta de un mes del gráfico GAN-GAS (MM$)."""
+    clase = lambda v: 'neg' if v is not None and round(v / 1e6, 1) < 0 else ''  # noqa: E731
+    filas = [('Ganado', mm(p.ganado), ''), ('Gastado', mm(p.gastado), ''),
+             ('GAN − GAS del mes', mm(p.gan_gas), clase(p.gan_gas)),
+             ('GAN − GAS acumulado', mm(p.acumulado), clase(p.acumulado)),
+             ('Utilidad de obra', mm(p.utilidad_obra), clase(p.utilidad_obra))]
+    if empresa:
+        filas.append((f'Utilidad {empresa}', mm(p.utilidad_empresa), clase(p.utilidad_empresa)))
+    return filas
+
+
+def _eje_y(lo0, hi0, paso, y, L, W, R):
+    out, v = [], lo0
     while v <= hi0 + 1:
         out.append(f'<line x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}" class="g-grid"/>'
                    f'<text x="{L - 6}" y="{y(v) + 4:.1f}" text-anchor="end" class="g-eje">{mm(v, 0)}</text>')
         v += paso
-    salto = max(1, len(meses) // 12)
-    for k, (m, g, s) in enumerate(meses):
+    return out
+
+
+def barras_ganado_gastado(serie, empresa=None, W=760, H=240):
+    """serie: [datos.MesGanGas]. Barras dobles por mes (ganado y gastado del mes) y tarjeta del mes al pasar el mouse.
+    empresa: nombre para la fila "Utilidad <empresa>" (solo obras en UF)."""
+    if not serie:
+        return ''
+    L, R, T, B = 52, 10, 10, 28
+    hi = max(max(p.ganado, p.gastado) for p in serie) or 1
+    lo0, hi0, paso = _escala(min(0, min(min(p.ganado, p.gastado) for p in serie)), hi)
+    y = lambda v: T + (H - T - B) * (1 - (v - lo0) / (hi0 - lo0))  # noqa: E731
+    bw = (W - L - R) / len(serie)
+    out = _eje_y(lo0, hi0, paso, y, L, W, R)
+    salto = max(1, len(serie) // 12)
+    puntos = []
+    for k, p in enumerate(serie):
         x = L + k * bw
         w = max(2, bw * 0.34)
-        for j, (val, cls, nombre) in enumerate(((g, 'g-ganado', 'ganado'), (s, 'g-gastado', 'gastado'))):
+        for j, (val, cls) in enumerate(((p.ganado, 'g-ganado'), (p.gastado, 'g-gastado'))):
             top, base = (y(val), y(0)) if val >= 0 else (y(0), y(val))
             out.append(f'<rect x="{x + bw * 0.14 + j * (w + 1):.1f}" y="{top:.1f}" width="{w:.1f}" height="{max(0.5, base - top):.1f}" '
-                       f'class="{cls}" rx="1.5"><title>{escape(etiqueta_mes(m))} · {nombre} {mm(val)} MM$</title></rect>')
+                       f'class="{cls}" rx="1.5"/>')
         if k % salto == 0:
-            out.append(f'<text x="{x + bw / 2:.1f}" y="{H - 10}" text-anchor="middle" class="g-eje">{escape(etiqueta_mes(m))}</text>')
-    return mark_safe(f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Ganado y gastado por mes">{"".join(out)}</svg>')
+            out.append(f'<text x="{x + bw / 2:.1f}" y="{H - 10}" text-anchor="middle" class="g-eje">{escape(etiqueta_mes(p.mes))}</text>')
+        puntos.append(dict(x=(x + bw / 2) / W, titulo=etiqueta_mes(p.mes), filas=_filas_tarjeta(p, empresa)))
+    svg = f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="GAN-GAS por mes: ganado y gastado de cada mes">{"".join(out)}</svg>'
+    return con_tarjeta(svg, puntos)
 
 
-def linea_acumulada(meses, W=760, H=240):
-    """GAN − GAS acumulado por mes."""
-    if not meses:
+def linea_acumulada(serie, empresa=None, W=760, H=240):
+    """GAN − GAS acumulado por mes (incluye los gastos anteriores al primer avance), con la tarjeta del mes."""
+    if not serie:
         return ''
     L, R, T, B = 52, 10, 10, 28
-    pts, acc = [], 0.0
-    for m, g, s in meses:
-        acc += g - s
-        pts.append((m, acc))
-    lo0, hi0, paso = _escala(min(0, min(p for _, p in pts)), max(0, max(p for _, p in pts)))
+    vals = [p.acumulado for p in serie]
+    lo0, hi0, paso = _escala(min(0, min(vals)), max(0, max(vals)))
     y = lambda v: T + (H - T - B) * (1 - (v - lo0) / (hi0 - lo0))  # noqa: E731
-    bw = (W - L - R) / len(pts)
-    out = []
-    v = lo0
-    while v <= hi0 + 1:
-        out.append(f'<line x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}" class="g-grid"/>'
-                   f'<text x="{L - 6}" y="{y(v) + 4:.1f}" text-anchor="end" class="g-eje">{mm(v, 0)}</text>')
-        v += paso
-    P = [(L + k * bw + bw / 2, y(p)) for k, (_, p) in enumerate(pts)]
+    bw = (W - L - R) / len(serie)
+    out = _eje_y(lo0, hi0, paso, y, L, W, R)
+    P = [(L + k * bw + bw / 2, y(v)) for k, v in enumerate(vals)]
     out.append(f'<polygon points="{P[0][0]:.1f},{y(0):.1f} {" ".join(f"{a:.1f},{b:.1f}" for a, b in P)} {P[-1][0]:.1f},{y(0):.1f}" class="g-area"/>')
     out.append(f'<polyline points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in P)}" class="g-linea"/>')
-    salto = max(1, len(pts) // 12)
-    for k, ((m, p), (a, b)) in enumerate(zip(pts, P)):
-        out.append(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="{4 if k == len(P) - 1 else 2}" class="g-punto"><title>{escape(etiqueta_mes(m))} · {mm(p)} MM$</title></circle>')
+    salto = max(1, len(serie) // 12)
+    puntos = []
+    for k, (p, (a, b)) in enumerate(zip(serie, P)):
+        out.append(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="{4 if k == len(P) - 1 else 2}" class="g-punto"/>')
         if k % salto == 0:
-            out.append(f'<text x="{a:.1f}" y="{H - 10}" text-anchor="middle" class="g-eje">{escape(etiqueta_mes(m))}</text>')
-    return mark_safe(f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Ganado menos gastado acumulado">{"".join(out)}</svg>')
+            out.append(f'<text x="{a:.1f}" y="{H - 10}" text-anchor="middle" class="g-eje">{escape(etiqueta_mes(p.mes))}</text>')
+        puntos.append(dict(x=a / W, titulo=etiqueta_mes(p.mes), filas=_filas_tarjeta(p, empresa)))
+    svg = f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="GAN-GAS acumulado por mes">{"".join(out)}</svg>'
+    return con_tarjeta(svg, puntos)
 
 
 def barras_resultado(serie, W=320, H=90):

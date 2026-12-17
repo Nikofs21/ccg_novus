@@ -100,6 +100,9 @@ class Cierre(models.Model):
     imprevistos = models.FloatField(null=True, blank=True, help_text='Imprevistos disponibles')
     conceptos = models.JSONField(default=list, blank=True, help_text='Otros conceptos del resultado: [{nombre, formula, monto}]')
     resultado_final = models.FloatField(null=True, blank=True)
+    utilidad_empresa = models.FloatField(
+        null=True, blank=True,
+        help_text='Obras en UF (BEFCO): UF del contrato + adicionales × UF promedio (FACT!H4) − proyección. Vacía en los históricos')
 
     class Meta:
         ordering = ['obra', '-periodo']
