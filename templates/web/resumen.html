@@ -19,7 +19,7 @@
     <div class="stat-sub">venta − proyección{% if f.delta_resultado is not None %} · <span class="{{ f.delta_resultado|clase_mejora }}">{{ f.delta_resultado|mm_signo }}</span> vs mes anterior{% endif %}</div></div>
   <div class="stat-card"><div class="num">{{ f.res.venta|mm }}</div><div class="label">Venta</div>
     <div class="stat-sub">ppto + reajuste + adicionales</div></div>
-  <div class="stat-card"><div class="num">{{ f.res.proyeccion_total|mm }}</div><div class="label">Proyección a término</div>
+  <div class="stat-card"><div class="num">{{ f.res.proyeccion_total|mm }}</div><div class="label">Proyección de gastos a término</div>
     <div class="stat-sub">{% if f.total.hay_delta %}<span class="{{ f.total.delta|clase_delta }}">{{ f.total.delta|mm_signo }}</span> vs mes anterior{% else %}&nbsp;{% endif %}</div></div>
   <div class="stat-card"><div class="num">{{ f.total.comprometido|mm }}</div><div class="label">Comprometido</div><div class="stat-sub">gastado {{ f.total.gastado|mm }}</div></div>
   <div class="stat-card"><span class="dot {% if f.total.dinero_para_comprar < 0 %}red{% else %}green{% endif %}"></span>

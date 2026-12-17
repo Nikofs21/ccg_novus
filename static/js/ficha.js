@@ -80,16 +80,19 @@
 
   // ---------------------------------------------------------------- estado
   var sec = 0;
+  // dec: decimales que se muestran. Los pesos (precio, monto) van sin decimales; la cantidad, hasta 4. Es solo cómo se ve:
+  // el valor exacto se guarda igual si la celda no se edita.
+  var PESOS = 0, CANT = 4;
   function celda(valor, formula, dec) {
-    return { texto: formula ? formula : numero(valor, dec), valor: valor, formula: formula || '', error: false };
+    return { texto: formula ? formula : numero(valor, dec), valor: valor, formula: formula || '', error: false, dec: dec };
   }
   function linea(d) {
     return { id: ++sec, seccion: d.seccion || '', descripcion: d.descripcion || '', unidad: d.unidad || '',
-             cant: celda(d.cantidad, d.formula_cantidad, 4), precio: celda(d.precio_unitario, d.formula_precio, 2) };
+             cant: celda(d.cantidad, d.formula_cantidad, CANT), precio: celda(d.precio_unitario, d.formula_precio, PESOS) };
   }
   var S;
   function inicial() {
-    return { lineas: D.lineas.map(linea), monto: celda(D.monto_directo, D.formula_monto) };
+    return { lineas: D.lineas.map(linea), monto: celda(D.monto_directo, D.formula_monto, PESOS) };
   }
   S = inicial();
   var original = JSON.stringify(foto());
@@ -116,7 +119,7 @@
   function celdaHtml(l, campo) {
     var c = l[campo];
     return '<td class="num' + (c.error ? ' err' : '') + '">' + inp('data-id="' + l.id + '" data-c="' + campo + '" inputmode="decimal" aria-label="' + (campo === 'cant' ? 'Cantidad' : 'Precio unitario') + '"', c.texto, 'n') +
-      '<div class="res" data-res="' + l.id + '-' + campo + '">' + (c.formula && !c.error ? '= ' + numero(c.valor) : '') + '</div></td>';
+      '<div class="res" data-res="' + l.id + '-' + campo + '">' + (c.formula && !c.error ? '= ' + numero(c.valor, c.dec) : '') + '</div></td>';
   }
   function secciones() {
     var out = [];
@@ -131,7 +134,7 @@
     if (!S.lineas.length) {
       h += '<div class="ficha-monto"><label>Monto directo (sin hojita)</label>' +
         '<div class="num' + (S.monto.error ? ' err' : '') + '">' + inp('data-c="monto" inputmode="decimal" aria-label="Monto directo"', S.monto.texto, 'n grande') +
-        '<div class="res" data-res="monto">' + (S.monto.formula && !S.monto.error ? '= ' + numero(S.monto.valor) : '') + '</div></div>' +
+        '<div class="res" data-res="monto">' + (S.monto.formula && !S.monto.error ? '= ' + numero(S.monto.valor, PESOS) : '') + '</div></div>' +
         (editable ? '<button type="button" class="ficha-btn" data-act="armar">Armar hojita</button>' : '') + '</div>';
     } else {
       h += '<div class="ccg-tw"><table class="ccg-t ficha-lineas"><thead><tr><th class="l">Artículo o servicio</th><th class="l">Un</th><th>Cantidad</th><th>P. unitario</th><th>Total</th><th></th></tr></thead><tbody>';
@@ -216,13 +219,13 @@
   function marcar(el, c, clave) {
     el.parentNode.classList.toggle('err', c.error);
     var r = app.querySelector('[data-res="' + clave + '"]');
-    if (r) r.textContent = c.error ? 'no entiendo este valor' : (c.formula ? '= ' + numero(c.valor) : '');
+    if (r) r.textContent = c.error ? 'no entiendo este valor' : (c.formula ? '= ' + numero(c.valor, c.dec) : '');
   }
   app.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || !editable) return;
     if (b.dataset.del) {
       S.lineas = S.lineas.filter(function (l) { return String(l.id) !== b.dataset.del; });
-      if (!S.lineas.length) S.monto = celda(0, '');
+      if (!S.lineas.length) S.monto = celda(0, '', PESOS);
     } else if (b.dataset.add !== undefined) {
       var s = secciones()[+b.dataset.add], ultima = s.lineas[s.lineas.length - 1];
       S.lineas.splice(S.lineas.indexOf(ultima) + 1, 0, linea({ seccion: s.nombre, cantidad: 0, precio_unitario: 0 }));
@@ -230,19 +233,19 @@
       S.lineas.push(linea({ seccion: 'Nueva sección', cantidad: 0, precio_unitario: 0 }));
     } else if (b.dataset.act === 'armar') {
       // el monto directo pasa a ser la primera línea: la proyección no cambia
-      S.lineas = [{ id: ++sec, seccion: 'Detalle', descripcion: 'Proyección anterior', unidad: 'gl', cant: celda(1, ''),
-                    precio: { texto: S.monto.texto, valor: S.monto.valor, formula: S.monto.formula, error: S.monto.error } }];
+      S.lineas = [{ id: ++sec, seccion: 'Detalle', descripcion: 'Proyección anterior', unidad: 'gl', cant: celda(1, '', CANT),
+                    precio: { texto: S.monto.texto, valor: S.monto.valor, formula: S.monto.formula, error: S.monto.error, dec: PESOS } }];
     } else if (b.dataset.act === 'cero') {
       dejarEnCero();
     } else return;
     pintar();
   });
   function dejarEnCero() {
-    if (!S.lineas.length) { S.monto = celda(D.comprometido, ''); return; }
+    if (!S.lineas.length) { S.monto = celda(D.comprometido, '', PESOS); return; }
     S.lineas = S.lineas.filter(function (l) { return l.descripcion !== D.descripcion_ajuste; });
     var falta = D.comprometido - total();
     if (Math.abs(falta) > 0.5) {
-      S.lineas.push({ id: ++sec, seccion: 'Ajuste', descripcion: D.descripcion_ajuste, unidad: 'gl', cant: celda(1, ''), precio: celda(falta, '') });
+      S.lineas.push({ id: ++sec, seccion: 'Ajuste', descripcion: D.descripcion_ajuste, unidad: 'gl', cant: celda(1, '', CANT), precio: celda(falta, '', PESOS) });
     }
   }
 
