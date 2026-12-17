@@ -1,0 +1,44 @@
+/* Contraste (revisión con Danilo, 2026-12-16): en monitores externos el gris casi blanco sobre blanco no se distinguía.
+   Fondo gris marcado, tarjetas y paneles blancos con borde y sombra, líneas de tabla y textos secundarios más oscuros.
+   Todo el ajuste está en este archivo (se carga al final) para afinarlo sin tocar el resto. */
+:root {
+  --muted: #5f6270;
+  --ac-text-sub: #5f6270;
+  --ink-soft: #33353f;
+  --card-border: #cfd3dc;
+  --linea: #e1e4ea;
+  --fondo: #e9ecf1;
+  --fondo-fila: #dfe3ea;
+  --sombra-tarjeta: 0 1px 2px rgba(20, 20, 31, .06), 0 2px 6px rgba(20, 20, 31, .05);
+}
+
+/* fondo de la página y menú lateral */
+body, .home-screen, .home-view { background: var(--fondo); }
+.home-nav { background: #fff !important; border-right: 1px solid var(--card-border) !important; }
+.nav-item:hover, .sidebar-profile:hover { background: #eef0f4; }
+
+/* tarjetas de indicadores y paneles */
+.stat-card { background: #fff; border: 1px solid var(--card-border); box-shadow: var(--sombra-tarjeta); }
+.ccg-panel, .ccg-tw { border-color: var(--card-border); box-shadow: var(--sombra-tarjeta); }
+.ccg-carga { background: #fff; border: 1px solid var(--card-border); }
+
+/* tablas */
+.ccg-t th { color: var(--ink-soft); background: #f1f3f6; border-bottom-color: var(--card-border); font-weight: 600; }
+.ccg-t td { border-bottom-color: var(--linea); }
+.ccg-t tr.click:hover td { background: #eef2ff; }
+.ccg-t tr.tot td { background: #f1f3f6; border-top-color: var(--card-border); }
+.ccg-t tr.fam td, .ficha-pt tr.pt-etapa td, .ficha-lineas tr.sec td { background: var(--fondo-fila); color: var(--ink); }
+.ccg-cuentas tr.fam:hover td { background: #d3d8e1; }
+
+/* filtros, chips y controles */
+.ccg-filtros input, .ccg-filtros select, .ccg-carga select, .ficha-btn { border-color: var(--card-border); background: #fff; }
+.ccg-chip, .ccg-cols summary, .ccg-seg, .ficha-pill { background: #fff; border: 1px solid var(--card-border); color: var(--ink-soft) !important; }
+.ccg-seg a.on { background: var(--fondo-fila); box-shadow: none; }
+.ccg-chip.on { border-color: var(--login-blue); }
+.ficha-item { border-color: var(--linea); }
+.ficha-barra { background: var(--linea); }
+.ficha-lineas input { border-color: #eceef2; }
+
+/* gráficos */
+.g-grid { stroke: #d5d9e0; }
+.g-eje { fill: var(--muted); }

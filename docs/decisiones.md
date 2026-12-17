@@ -53,6 +53,8 @@ Registro de decisiones tomadas al analizar los CCG reales. Si una decisión camb
 - "Para revisar en la reunión": comprometido mayor que proyección y SC con saldo bajo (5 %) son alertas; los cambios de proyección desde el último cierre son información (siempre hay cambios), con las 5 cuentas que más cambiaron.
 - ~~El ganado por mes sale del avance de cada partida (BASE/APU) × presupuesto~~ (corregido 16-12-2026: no es lo que hace el CCG). El ganado por mes sigue la fila "ganado" de la hoja CCG de cada obra: en BEFCO ("avance EP") son los estados de pago reales del mes (avance + utilidad + gastos generales, contrato y adicionales); en LN ("avance PRODUCCIÓN") es la columna mensual del APU/BASE que suma esa fila. El gastado, los gastos del mes de las cuentas del CCG. Así el GAN-GAS acumulado es el del Excel, y se valida mes a mes en el cuadre contra los CCG reales.
 - Las pantallas ocupan todo el ancho de la ventana, sin tope (acordado 16-12-2026): el CCG es sobre todo tablas anchas y en monitores externos el tope de 1600 px dejaba espacio vacío a los lados.
+- Revisión con Danilo (acordado 16-12-2026): la tarjeta del resumen dice "Proyección de gastos a término" (la tabla del resultado final queda igual). Las familias de Cuentas son colapsables y parten cerradas (abiertas si hay un filtro). Más contraste para monitores externos: fondo gris, tarjetas y paneles blancos con borde, líneas y textos secundarios más oscuros (todo en `static/css/contraste.css`).
+- **Nunca se muestran pesos con decimales** (acordado 16-12-2026): en la hojita, precio unitario y monto directo se ven sin decimales; el valor guardado no cambia. Las cantidades sí llevan decimales.
 
 ## Ficha de cuenta (acordado 12-12-2026)
 - La herramienta es principalmente para computador; en celular se ve, pero ordenada en una columna.
@@ -61,6 +63,7 @@ Registro de decisiones tomadas al analizar los CCG reales. Si una decisión camb
 - **Ningún número guardado distinto del que vio el usuario:** la pantalla calcula para mostrar, pero el servidor recalcula cada línea al guardar y no guarda nada si un total no coincide. El evaluador de la pantalla es copia exacta del servidor (test de paridad con 3.000 expresiones al azar).
 - Cuenta sin hojita: monto directo (también acepta cálculo). "Armar hojita" convierte el monto en la primera línea, sin cambiar la proyección. Al quitar todas las líneas vuelve a monto directo (en 0).
 - "Dejar dinero para comprar en 0" ajusta el borrador en pantalla (línea de ajuste o monto); se guarda con el resto.
+- Insumos de las partidas con cantidad, unidad y P.U. (acordado 16-12-2026); en la partida no va P.U. La cantidad es presupuesto ÷ P.U. (en LN la del BASE es por unidad de partida), así cantidad × P.U. da el presupuesto; con precios distintos el P.U. es el promedio ponderado.
 - Pestañas: comprometido (SC con avance y saldo, OC por recibir, con sus líneas), gastos por mes (clic en un mes → sus gastos), cierres e historial (antes y después de cada cambio).
 
 ## Identificadores
