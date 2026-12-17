@@ -30,14 +30,14 @@
     </div>
   </details>
 </form>
-<p class="ccg-muted ccg-small">{{ n_filas }} cuenta{{ n_filas|pluralize }}{% if q or fam or alerta %} · <a href="?{% if request.GET.carga %}carga={{ request.GET.carga }}{% endif %}">quitar filtros</a>{% endif %}</p>
+<p class="ccg-muted ccg-small ccg-conteo"><button type="button" class="ficha-link" id="abrir-todo">Abrir todo</button> · <button type="button" class="ficha-link" id="cerrar-todo">Cerrar todo</button> · {{ n_filas }} cuenta{{ n_filas|pluralize }}{% if q or fam or alerta %} · <a href="?{% if request.GET.carga %}carga={{ request.GET.carga }}{% endif %}">quitar filtros</a>{% endif %}</p>
 
 <div class="ccg-tw"><table class="ccg-t ccg-cuentas" id="tabla-cuentas">
     <thead><tr><th class="l">Cuenta</th><th class="l">Nombre</th>
       {% for k, t, v in columnas %}<th data-col="{{ k }}">{{ t }}</th>{% endfor %}</tr></thead>
-    <tbody>
     {% for g in grupos %}
-      <tr class="fam"><td class="l" colspan="2">{{ g.familia }}</td>
+    <tbody class="grupo{% if not q and not fam and not alerta %} cerrado{% endif %}">
+      <tr class="fam" tabindex="0" aria-expanded="{% if q or fam or alerta %}true{% else %}false{% endif %}"><td class="l" colspan="2"><i class="ti ti-chevron-right fam-flecha"></i> {{ g.familia }} <span class="ccg-muted fam-n">{{ g.filas|length }}</span></td>
         {% for k, t, v in columnas %}<td data-col="{{ k }}">{% if k == 'delta' %}{{ g.sub|get:k|mm_signo }}{% else %}{{ g.sub|get:k|mm }}{% endif %}</td>{% endfor %}</tr>
       {% for x in g.filas %}
         <tr class="click {% if 'neg' in x.alertas %}alerta{% endif %}" data-href="{% url 'ficha' obra.pk x.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}"><td class="l ccg-mono"><a href="{% url 'ficha' obra.pk x.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}">{{ x.cc }}</a></td><td class="l">{{ x.nombre }}</td>
@@ -48,17 +48,28 @@
             {% else %}<td data-col="{{ k }}">{{ x.valores|get:k|mm }}</td>{% endif %}
           {% endfor %}</tr>
       {% endfor %}
-    {% empty %}
-      <tr><td class="l ccg-muted" colspan="16">Ninguna cuenta con esos filtros.</td></tr>
-    {% endfor %}
     </tbody>
+    {% empty %}
+    <tbody><tr><td class="l ccg-muted" colspan="16">Ninguna cuenta con esos filtros.</td></tr></tbody>
+    {% endfor %}
   </table></div>
 {% endif %}
 {% endblock %}
 {% block extra_js %}<script>
 (function(){
   var t = document.getElementById('tabla-cuentas'); if (!t) return;
+  // familias colapsables: al entrar parten cerradas (abiertas si hay un filtro); clic o Enter en la fila de la familia
+  function abrir(tb, si){ tb.classList.toggle('cerrado', !si); var f = tb.querySelector('tr.fam'); if (f) f.setAttribute('aria-expanded', si); }
+  function todas(si){ t.querySelectorAll('tbody.grupo').forEach(function(tb){ abrir(tb, si); }); }
+  document.getElementById('abrir-todo').addEventListener('click', function(){ todas(true); });
+  document.getElementById('cerrar-todo').addEventListener('click', function(){ todas(false); });
+  t.addEventListener('keydown', function(e){
+    var f = e.target.closest('tr.fam');
+    if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrir(f.parentNode, f.parentNode.classList.contains('cerrado')); }
+  });
   t.addEventListener('click', function(e){
+    var f = e.target.closest('tr.fam');
+    if (f) { abrir(f.parentNode, f.parentNode.classList.contains('cerrado')); return; }
     var tr = e.target.closest('tr[data-href]');
     if (tr && !e.target.closest('a')) location.href = tr.dataset.href;
   });

@@ -87,6 +87,14 @@
 .ccg-t tr.tot td { font-weight: 600; border-top: 1px solid var(--card-border); background: #fbfbfc; }
 .ccg-t tr.sub td { font-weight: 600; }
 .ccg-t tr.fam td { background: #f3f5f7; font-weight: 600; color: var(--ink-soft); }
+/* familias colapsables en cuentas (acordado 2026-12-16) */
+.ccg-cuentas tr.fam { cursor: pointer; user-select: none; }
+.ccg-cuentas tr.fam:hover td { background: #e9edf1; }
+.ccg-cuentas .fam-flecha { display: inline-block; transition: transform .15s; margin-right: 4px; }
+.ccg-cuentas tbody.grupo:not(.cerrado) .fam-flecha { transform: rotate(90deg); }
+.ccg-cuentas tbody.cerrado tr:not(.fam) { display: none; }
+.ccg-cuentas .fam-n { font-weight: 400; margin-left: 6px; }
+.ccg-conteo .ficha-link { padding: 0; }
 .ccg-t tr.alerta td:first-child { box-shadow: inset 3px 0 0 var(--ac-danger); }
 .ccg-resultado { font-size: 13.5px; }
 .ccg-resultado td { padding: 7px 2px; }
