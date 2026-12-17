@@ -43,7 +43,25 @@ def partidas(carga, cc):
         ins['presupuesto'] += p.presupuesto or 0
         if p.cantidad is not None and p.precio_unitario is not None:
             ins['detalle'].append((p.codigo, p.cantidad, p.unidad, p.precio_unitario))
+            ins.setdefault('_pu', []).append((p.presupuesto or 0, p.precio_unitario, p.unidad or ''))
+    for g in grupos.values():
+        for ins in g.insumos:
+            ins.update(_cantidad_y_pu(ins.pop('_pu', None)))
     return list(grupos.values())
+
+
+def _cantidad_y_pu(filas):
+    """Cantidad, unidad y precio unitario de un insumo (filas: [(presupuesto, pu, unidad)]). La cantidad es presupuesto ÷
+    P.U. y no la del BASE: en LN la del BASE es por unidad de partida (1 m2 de OSB por m2 de tabique), en BEFCO la total; así
+    cantidad × P.U. da siempre el presupuesto. Si se juntan precios distintos, el P.U. es el promedio ponderado. Sin precio,
+    o con unidades distintas, quedan vacíos."""
+    vacio = dict(cantidad=None, unidad='', pu=None)
+    if not filas or len({u.strip().lower() for _, _, u in filas}) > 1 or any(not pu for _, pu, _ in filas):
+        return vacio
+    cantidad = sum(ppto / pu for ppto, pu, _ in filas)
+    if not cantidad:
+        return vacio
+    return dict(cantidad=cantidad, unidad=filas[0][2], pu=sum(ppto for ppto, _, _ in filas) / cantidad)
 
 
 def arbol_partidas(lista):

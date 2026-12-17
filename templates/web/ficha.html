@@ -59,17 +59,17 @@
     <p class="ccg-muted ccg-small">Lo que el presupuesto incluye en esta cuenta (hoja {{ carga.hoja_presupuesto|default:"BASE" }}).</p>
     {% if arbol %}
     <table class="ccg-t ficha-pt">
-      <thead><tr><th class="l">Partida</th><th>Cant.</th><th>Presupuesto</th></tr></thead>
+      <thead><tr><th class="l">Partida</th><th>Cant.</th><th>P.U.</th><th>Presupuesto</th></tr></thead>
       <tbody>
       {% for etapa, subs in arbol %}
-        {% if etapa %}<tr class="pt-etapa"><td class="l" colspan="3">{{ etapa }}</td></tr>{% endif %}
+        {% if etapa %}<tr class="pt-etapa"><td class="l" colspan="4">{{ etapa }}</td></tr>{% endif %}
         {% for sub, ps in subs %}
-          {% if sub and sub != etapa %}<tr class="pt-sub"><td class="l" colspan="3">{{ sub }}</td></tr>{% endif %}
+          {% if sub and sub != etapa %}<tr class="pt-sub"><td class="l" colspan="4">{{ sub }}</td></tr>{% endif %}
           {% for p in ps %}
-            {% if p.nombre %}<tr class="pt-partida"><td class="l">{{ p.nombre }}</td><td>{% if p.cantidad is not None %}{{ p.cantidad|num_cl }} {{ p.unidad }}{% endif %}</td><td data-sum="partida">{{ p.total|pesos }}</td></tr>{% endif %}
+            {% if p.nombre %}<tr class="pt-partida"><td class="l">{{ p.nombre }}</td><td>{% if p.cantidad is not None %}{{ p.cantidad|num_cl }} {{ p.unidad }}{% endif %}</td><td></td><td data-sum="partida">{{ p.total|pesos }}</td></tr>{% endif %}
             {% for i in p.insumos %}
               <tr class="pt-insumo"{% if i.detalle %} title="{% for c, q, u, pu in i.detalle %}{{ c }}: {{ q|num_cl:4 }} {{ u }} × {{ pu|pesos }}{% if not forloop.last %} · {% endif %}{% endfor %}"{% endif %}>
-                <td class="l">{{ i.descripcion }}</td><td></td><td data-sum="insumo">{{ i.presupuesto|pesos }}</td></tr>
+                <td class="l">{{ i.descripcion }}</td><td>{% if i.cantidad is not None %}{{ i.cantidad|num_cl }} {{ i.unidad }}{% endif %}</td><td>{% if i.pu is not None %}{{ i.pu|pesos }}{% endif %}</td><td data-sum="insumo">{{ i.presupuesto|pesos }}</td></tr>
             {% endfor %}
           {% endfor %}
         {% endfor %}

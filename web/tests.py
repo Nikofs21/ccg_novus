@@ -5,7 +5,7 @@ import shutil
 from unittest import skipUnless
 
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from acceso.models import MembresiaObra, Rol, UsoDiario, Usuario
 from cargas import servicios as servicios_carga
@@ -15,6 +15,7 @@ from obras.models import Cuenta, Empresa, Obra
 from proyecciones import servicios as sp
 from proyecciones.models import Comentario, Proyeccion
 
+from .ficha import _cantidad_y_pu
 from .templatetags.ccg import mm, mm_signo, pct
 
 D = dt.datetime
@@ -252,3 +253,20 @@ class ParidadEvaluadorTest(TestCase):
     def test_pantalla_y_servidor_calculan_igual(self):
         from . import paridad_evaluar
         self.assertEqual(paridad_evaluar.diferencias(3000), [])
+
+
+class CantidadPuInsumoTest(SimpleTestCase):
+    def test_cantidad_es_presupuesto_sobre_pu(self):
+        # LN: la cantidad del BASE es por unidad de partida; se usa presupuesto ÷ P.U.
+        self.assertEqual(_cantidad_y_pu([(2880820, 15572, 'm2')]), dict(cantidad=185, unidad='m2', pu=15572))
+
+    def test_precios_distintos_dan_promedio_ponderado(self):
+        r = _cantidad_y_pu([(1000, 10, 'kg'), (3000, 20, 'KG ')])
+        self.assertEqual(r['cantidad'], 250)
+        self.assertEqual(r['pu'], 16)
+
+    def test_sin_precio_o_unidades_distintas_queda_vacio(self):
+        vacio = dict(cantidad=None, unidad='', pu=None)
+        self.assertEqual(_cantidad_y_pu(None), vacio)
+        self.assertEqual(_cantidad_y_pu([(1000, 0, 'kg')]), vacio)
+        self.assertEqual(_cantidad_y_pu([(1000, 10, 'kg'), (1000, 10, 'm3')]), vacio)
