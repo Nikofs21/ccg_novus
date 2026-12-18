@@ -34,11 +34,11 @@
 </form>
 <p class="ccg-muted ccg-small ccg-conteo"><button type="button" class="ficha-link" id="abrir-todo">Abrir todo</button> · <button type="button" class="ficha-link" id="cerrar-todo">Cerrar todo</button> · {{ n_filas }} cuenta{{ n_filas|pluralize }}{% if q or fam or alerta %} · <a href="?{% if request.GET.carga %}carga={{ request.GET.carga }}{% endif %}">quitar filtros</a>{% endif %}</p>
 
-<div class="ccg-tw ccg-tw-alto" id="tw-cuentas"><table class="ccg-t ccg-cuentas" id="tabla-cuentas">
+<div class="ccg-tw ccg-tw-alto" id="tw-cuentas"><table class="ccg-t ccg-cuentas" id="tabla-cuentas" data-recordar="{% if not q and not fam and not alerta %}1{% endif %}">
     <thead><tr><th class="l fijo">Cuenta</th><th class="l fijo fijo2">Nombre</th>
       {% for k, t, v in columnas %}<th data-col="{{ k }}"{% if k == 'cf' %} title="Factor de costo: proyección / (presupuesto + adicionales)"{% elif k == 'fr' %} title="Factor de rendimiento: gastado / ganado. En rojo si supera el CF"{% elif k == 'fd' %} title="Factor de desviación: FR / CF. En rojo si supera 1"{% endif %}>{{ t }}</th>{% endfor %}</tr></thead>
     {% for g in grupos %}
-    <tbody class="grupo{% if not q and not fam and not alerta %} cerrado{% endif %}">
+    <tbody class="grupo{% if not q and not fam and not alerta %} cerrado{% endif %}" data-fam="{{ g.familia }}">
       <tr class="fam" tabindex="0" aria-expanded="{% if q or fam or alerta %}true{% else %}false{% endif %}"><td class="l fijo" colspan="2"><i class="ti ti-chevron-right fam-flecha"></i> {{ g.familia }} <span class="ccg-muted fam-n">{{ g.filas|length }}</span></td>
         {% for k, t, v in columnas %}<td data-col="{{ k }}"{% if k in g.factores.rojo %} class="neg"{% endif %}>{% if k == 'delta' %}{{ g.sub|get:k|mm_signo }}{% elif k in factores %}{{ g.factores|get:k|factor }}{% else %}{{ g.sub|get:k|mm }}{% endif %}</td>{% endfor %}</tr>
       {% for x in g.filas %}
@@ -75,8 +75,25 @@
   window.addEventListener('resize', medir);
   if (window.ResizeObserver) new ResizeObserver(medir).observe(c1);
   // familias colapsables: al entrar parten cerradas (abiertas si hay un filtro); clic o Enter en la fila de la familia
-  function abrir(tb, si){ tb.classList.toggle('cerrado', !si); var f = tb.querySelector('tr.fam'); if (f) f.setAttribute('aria-expanded', si); }
-  function todas(si){ t.querySelectorAll('tbody.grupo').forEach(function(tb){ abrir(tb, si); }); }
+  function abrir(tb, si, sinGuardar){ tb.classList.toggle('cerrado', !si); var f = tb.querySelector('tr.fam'); if (f) f.setAttribute('aria-expanded', si); if (!sinGuardar) guardar(); }
+  function todas(si){ t.querySelectorAll('tbody.grupo').forEach(function(tb){ abrir(tb, si, true); }); guardar(); }
+  // recuerda las familias abiertas y la posición en la tabla al ir a una cuenta y volver (por obra, mientras la pestaña
+  // esté abierta). Con un filtro activo no se recuerda nada: se abren las familias con resultados, como antes.
+  var clave = 'ccg_cuentas_{{ obra.pk }}', recordar = t.dataset.recordar === '1';
+  function guardar(){
+    if (!recordar) return;
+    var abiertas = Array.prototype.filter.call(t.querySelectorAll('tbody.grupo'), function(tb){ return !tb.classList.contains('cerrado'); })
+      .map(function(tb){ return tb.dataset.fam; });
+    try { sessionStorage.setItem(clave, JSON.stringify({ abiertas: abiertas, arriba: tw.scrollTop, izq: tw.scrollLeft })); } catch(e) {}
+  }
+  if (recordar) {
+    var previo = null; try { previo = JSON.parse(sessionStorage.getItem(clave)); } catch(e) {}
+    if (previo && previo.abiertas) {
+      t.querySelectorAll('tbody.grupo').forEach(function(tb){ if (previo.abiertas.indexOf(tb.dataset.fam) >= 0) abrir(tb, true, true); });
+      medir(); tw.scrollTop = previo.arriba || 0; tw.scrollLeft = previo.izq || 0;
+    }
+    tw.addEventListener('scroll', function(){ clearTimeout(tw._g); tw._g = setTimeout(guardar, 150); });
+  }
   document.getElementById('abrir-todo').addEventListener('click', function(){ todas(true); });
   document.getElementById('cerrar-todo').addEventListener('click', function(){ todas(false); });
   t.addEventListener('keydown', function(e){

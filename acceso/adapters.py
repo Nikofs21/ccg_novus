@@ -31,6 +31,11 @@ class CuentaAdapter(DefaultAccountAdapter):
             return None
         return super().authenticate(request, **credentials)
 
+    def add_message(self, *args, **kwargs):
+        # Sin avisos de allauth ("Iniciaste sesión…", "Cuenta conectada…", "Cerraste sesión"): se acumulaban hasta la
+        # primera pantalla que muestra mensajes (la ficha) y ocupaban espacio. Los rechazos de login van por ?error=.
+        return None
+
 
 class GoogleAdapter(DefaultSocialAccountAdapter):
     def is_open_for_signup(self, request, sociallogin):

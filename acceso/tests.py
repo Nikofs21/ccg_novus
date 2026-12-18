@@ -86,3 +86,20 @@ class PermisosTest(TestCase):
     def test_permiso_desconocido_falla(self):
         with self.assertRaises(ValueError):
             tiene_permiso(self.admin, 'no.existe', self.sf)
+
+
+class SinAvisosDeLoginTest(TestCase):
+    """Al iniciar sesión no aparece ningún aviso ("Iniciaste sesión correctamente…"): ocupaba espacio en la ficha."""
+    def test_allauth_no_deja_mensajes(self):
+        from django.contrib.messages import get_messages
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        from django.contrib.sessions.backends.db import SessionStore
+        from django.test import RequestFactory
+
+        from .adapters import CuentaAdapter
+        request = RequestFactory().get('/')
+        request.session = SessionStore()
+        request._messages = FallbackStorage(request)
+        CuentaAdapter(request).add_message(request, 20, 'account/messages/logged_in.txt', {'user': None})
+        CuentaAdapter(request).add_message(request, 20, message='Cuenta conectada')
+        self.assertEqual(list(get_messages(request)), [])
