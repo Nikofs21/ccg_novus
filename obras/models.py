@@ -5,6 +5,10 @@ class Empresa(models.Model):
     nombre = models.CharField(max_length=180)
     codigo = models.CharField(max_length=30, unique=True)
     activa = models.BooleanField(default=True)
+    muestra_utilidad = models.BooleanField(
+        'muestra la utilidad de la empresa', default=True,
+        help_text='En obras con contrato en UF, muestra la "Utilidad <empresa>" (lo que cobra la empresa − proyección) en '
+                  'los gráficos. Sin contrato en UF no aparece aunque esté activa.')
     creado_en = models.DateTimeField(auto_now_add=True)
 
     class Meta:

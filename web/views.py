@@ -65,10 +65,14 @@ def resumen(request, obra_id):
         serie = datos.resultado_por_cierre(obra, f)
         modo = 'acum' if request.GET.get('grafico') == 'acum' else 'mes'
         gangas, previo = datos.serie_gangas(obra, f, meses)
-        empresa = obra.empresa.nombre if f.res.utilidad_empresa is not None else None  # utilidad de la empresa: obras en UF
+        # utilidad de la empresa: obras con contrato en UF, si la empresa la tiene activada
+        empresa = obra.empresa.nombre if obra.empresa.muestra_utilidad and f.res.utilidad_empresa is not None else None
         ctx.update(
-            modo=modo,
-            grafico=(graficos.linea_acumulada if modo == 'acum' else graficos.barras_ganado_gastado)(gangas, empresa),
+            modo=modo, empresa_utilidad=empresa,
+            # los dos se arman de una vez: Mensual/Acumulado cambia cuál se ve sin recargar la página
+            grafico_mes=graficos.barras_ganado_gastado(gangas, empresa),
+            grafico_acum=graficos.linea_acumulada(gangas, empresa),
+            grafico_seguimiento=graficos.seguimiento_utilidades(gangas, empresa),
             gastos_previos=previo, primer_mes=gangas[0].mes if gangas else None,
             hay_ganado=any(g for _, g, _ in meses),
             gan_gas=sum(g - s for _, g, s in meses),

@@ -30,19 +30,33 @@
 
 <div class="ccg-cols2">
   <div>
-    <div class="section-title"><span>GAN-GAS por mes{% if modo == 'acum' %} · acumulado{% endif %}</span></div>
+    <div id="gangas" class="modo-{{ modo }}">
+    <div class="section-title"><span>GAN-GAS por mes<span class="solo-acum"> · acumulado</span></span></div>
     <div class="ccg-panel ccg-grafico">
       <div class="ccg-cabeza">
-        <div class="ccg-leyenda">{% if modo == 'mes' %}<span class="sw ganado"></span> ganado <span class="sw gastado"></span> gastado{% endif %}</div>
-        <div class="ccg-seg">
-          <a href="?{% if request.GET.carga %}carga={{ request.GET.carga }}&{% endif %}grafico=mes" class="{% if modo == 'mes' %}on{% endif %}">Mensual</a>
-          <a href="?{% if request.GET.carga %}carga={{ request.GET.carga }}&{% endif %}grafico=acum" class="{% if modo == 'acum' %}on{% endif %}">Acumulado</a>
+        <div class="ccg-leyenda"><span class="solo-mes"><span class="sw ganado"></span> ganado <span class="sw gastado"></span> gastado</span></div>
+        <div class="ccg-seg" role="tablist">
+          <a href="?{% if request.GET.carga %}carga={{ request.GET.carga }}&{% endif %}grafico=mes" data-modo="mes" class="{% if modo == 'mes' %}on{% endif %}">Mensual</a>
+          <a href="?{% if request.GET.carga %}carga={{ request.GET.carga }}&{% endif %}grafico=acum" data-modo="acum" class="{% if modo == 'acum' %}on{% endif %}">Acumulado</a>
         </div>
       </div>
-      {{ grafico }}
+      <div class="solo-mes">{{ grafico_mes }}</div>
+      <div class="solo-acum">{{ grafico_acum }}</div>
       {% if hay_ganado and gastos_previos %}<p class="ccg-muted ccg-small">Parte en {{ primer_mes|date:"m-Y" }}, el primer mes con avance. Los gastos anteriores ({{ gastos_previos|mm }} MM$) no tienen ganado: entran solo al acumulado.</p>{% endif %}
       {% if not hay_ganado %}<p class="ccg-muted ccg-small">Esta carga no trae el avance de las partidas, así que el ganado por mes aparece en 0.</p>{% endif %}
     </div>
+    </div>
+
+    {% if grafico_seguimiento %}
+    <div class="section-title"><span>Seguimiento utilidades y GAN-GAS</span></div>
+    <div class="ccg-panel ccg-grafico">
+      <div class="ccg-cabeza">
+        <div class="ccg-leyenda"><span class="sw l-obra"></span> utilidad de obra{% if empresa_utilidad %} <span class="sw l-empresa"></span> utilidad {{ empresa_utilidad }}{% endif %} <span class="sw l-gangas"></span> GAN − GAS acumulado</div>
+      </div>
+      {{ grafico_seguimiento }}
+      <p class="ccg-muted ccg-small">Un punto por cierre, con la utilidad que se presentó ese mes; el último es el mes en curso con los valores de hoy.</p>
+    </div>
+    {% endif %}
 
     <div class="section-title"><span>Resultado final</span></div>
     <div class="ccg-panel">
@@ -106,3 +120,17 @@
 </table></div>
 {% endif %}
 {% endblock %}
+{% block extra_js %}<script>
+(function(){
+  // Mensual / Acumulado: cambia el gráfico sin recargar (antes recargaba y volvía al inicio de la página)
+  var g = document.getElementById('gangas'); if (!g) return;
+  g.addEventListener('click', function(e){
+    var a = e.target.closest('[data-modo]'); if (!a) return;
+    e.preventDefault();
+    var m = a.dataset.modo;
+    g.className = 'modo-' + m;
+    g.querySelectorAll('[data-modo]').forEach(function(x){ x.classList.toggle('on', x === a); });
+    try { history.replaceState(null, '', a.getAttribute('href')); } catch(err) {}
+  });
+})();
+</script>{% endblock %}

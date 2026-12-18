@@ -104,6 +104,50 @@ def linea_acumulada(serie, empresa=None, W=760, H=240):
     return con_tarjeta(svg, puntos)
 
 
+def seguimiento_utilidades(serie, empresa=None, W=760, H=240):
+    """"Seguimiento utilidades y GAN-GAS" (como en la hoja Gráficos del CCG): una línea por indicador, un punto por cierre
+    (más el mes en curso con los valores de hoy) para ver la tendencia. serie: [datos.MesGanGas]; solo los meses con
+    utilidad de obra (los que tienen cierre). empresa: nombre para la línea "Utilidad <empresa>" o None (sin esa línea)."""
+    pts = [p for p in serie if p.utilidad_obra is not None]
+    if not pts:
+        return ''
+    lineas = [('Utilidad de obra', 'g-l-obra', lambda p: p.utilidad_obra)]
+    if empresa:
+        lineas.append((f'Utilidad {empresa}', 'g-l-empresa', lambda p: p.utilidad_empresa))
+    lineas.append(('GAN − GAS acumulado', 'g-l-gangas', lambda p: p.acumulado))
+    vals = [f(p) for _, _, f in lineas for p in pts if f(p) is not None]
+    L, R, T, B = 52, 14, 10, 28
+    lo0, hi0, paso = _escala(min(0, min(vals)), max(0, max(vals)))
+    y = lambda v: T + (H - T - B) * (1 - (v - lo0) / (hi0 - lo0))  # noqa: E731
+    bw = (W - L - R) / len(pts)
+    xs = [L + k * bw + bw / 2 for k in range(len(pts))]
+    out = _eje_y(lo0, hi0, paso, y, L, W, R)
+    out.append(f'<line x1="{L}" x2="{W - R}" y1="{y(0):.1f}" y2="{y(0):.1f}" class="g-cero"/>')
+    for _, cls, f in lineas:
+        tramo = []  # una línea se corta en los meses sin dato (p. ej. utilidad de la empresa sin cargar)
+        for x, p in zip(xs, pts):
+            v = f(p)
+            if v is None:
+                if len(tramo) > 1:
+                    out.append(f'<polyline points="{" ".join(tramo)}" class="g-l {cls}"/>')
+                tramo = []
+                continue
+            tramo.append(f'{x:.1f},{y(v):.1f}')
+            out.append(f'<circle cx="{x:.1f}" cy="{y(v):.1f}" r="3" class="g-p {cls}"/>')
+        if len(tramo) > 1:
+            out.append(f'<polyline points="{" ".join(tramo)}" class="g-l {cls}"/>')
+    salto = max(1, len(pts) // 12)
+    clase = lambda v: 'neg' if v is not None and round(v / 1e6, 1) < 0 else ''  # noqa: E731
+    puntos = []
+    for k, (x, p) in enumerate(zip(xs, pts)):
+        if k % salto == 0:
+            out.append(f'<text x="{x:.1f}" y="{H - 10}" text-anchor="middle" class="g-eje">{escape(etiqueta_mes(p.mes))}</text>')
+        puntos.append(dict(x=x / W, titulo=etiqueta_mes(p.mes),
+                           filas=[(t, mm(f(p)), clase(f(p))) for t, _, f in lineas]))
+    svg = f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Seguimiento de utilidades y GAN-GAS por cierre">{"".join(out)}</svg>'
+    return con_tarjeta(svg, puntos)
+
+
 def barras_resultado(serie, W=320, H=90):
     """Resultado final por cierre (barritas; la última es la actual)."""
     if not serie:

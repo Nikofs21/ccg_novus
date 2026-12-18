@@ -15,6 +15,7 @@ from obras.models import Cuenta, Empresa, Obra
 from proyecciones import servicios as sp
 from proyecciones.models import Comentario, Proyeccion
 
+from . import graficos
 from .datos import factores, serie_gangas
 from .ficha import Partida, _cantidad_y_pu, es_mano_de_obra, insumos_para_hojita
 from .templatetags.ccg import mm, mm_signo, pct
@@ -321,6 +322,29 @@ class SerieGanGasTest(SimpleTestCase):
     def test_sin_ganado_muestra_todos(self):
         serie, previo = serie_gangas(self.obra, self.f, [(m, 0, s) for m, _, s in self.meses])
         self.assertEqual((len(serie), previo), (4, 0))
+
+    def test_seguimiento_un_punto_por_cierre_y_linea_de_empresa_configurable(self):
+        serie, _ = serie_gangas(self.obra, self.f, self.meses)
+        from html import unescape
+        lineas = lambda h: [f[0] for f in json.loads(unescape(h.split('data-puntos="')[1].split('"')[0]))[0]['filas']]  # noqa: E731
+        con = graficos.seguimiento_utilidades(serie, 'ACME')
+        self.assertEqual(lineas(con), ['Utilidad de obra', 'Utilidad ACME', 'GAN − GAS acumulado'])
+        self.assertEqual(con.count('text-anchor="middle"'), 2)  # un punto por mes con utilidad (cierre o mes en curso)
+        self.assertEqual(lineas(graficos.seguimiento_utilidades(serie, None)), ['Utilidad de obra', 'GAN − GAS acumulado'])
+        self.assertEqual(graficos.seguimiento_utilidades([p for p in serie if False]), '')
+
+
+class UtilidadHistoricaTest(SimpleTestCase):
+    """Utilidad de la empresa de los cierres anteriores, desde la hoja Datos del CCG (filas buscadas por nombre)."""
+    def test_lee_por_etiqueta(self):
+        from proyecciones.management.commands.cargar_utilidad_empresa import leer_utilidades
+        filas = [[None] * 6,
+                 [None, None, '2026-07', '2026-08', dt.datetime(2026, 9, 1), None],
+                 [None, 'UT Obra', 0, -150e6, -83e6, None],
+                 [None, 'UT Befco', None, 1016e6, 942e6, None]]
+        self.assertEqual(leer_utilidades(filas), {dt.date(2026, 8, 1): (-150e6, 1016e6), dt.date(2026, 9, 1): (-83e6, 942e6)})
+        with self.assertRaises(ValueError):
+            leer_utilidades(filas[:3])
 
 
 class TraspasoHojitaTest(SimpleTestCase):

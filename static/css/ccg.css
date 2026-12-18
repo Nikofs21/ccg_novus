@@ -67,6 +67,16 @@
 .ccg-leyenda .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: -1px; }
 .ccg-leyenda .sw.ganado { background: var(--login-blue); margin-left: 0; }
 .ccg-leyenda .sw.gastado { background: #b9c6fd; }
+#gangas.modo-mes .solo-acum, #gangas.modo-acum .solo-mes { display: none; }
+/* seguimiento de utilidades y GAN-GAS: una línea por indicador */
+.g-cero { stroke: #9aa0ad; stroke-width: 1; }
+.g-l { fill: none; stroke-width: 2.2; stroke-linejoin: round; }
+.g-l-obra { stroke: #2747f5; fill: #2747f5; } .g-l.g-l-obra { fill: none; }
+.g-l-empresa { stroke: #e8731c; fill: #e8731c; } .g-l.g-l-empresa { fill: none; }
+.g-l-gangas { stroke: #16a34a; fill: #16a34a; } .g-l.g-l-gangas { fill: none; }
+.ccg-leyenda .sw.l-obra { background: #2747f5; margin-left: 0; }
+.ccg-leyenda .sw.l-empresa { background: #e8731c; }
+.ccg-leyenda .sw.l-gangas { background: #16a34a; }
 .ccg-serie svg { width: 100%; height: 64px; display: block; }
 .ccg-ext { display: flex; justify-content: space-between; margin-top: 4px; }
 

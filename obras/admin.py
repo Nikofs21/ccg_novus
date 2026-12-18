@@ -5,7 +5,7 @@ from .models import Cuenta, Empresa, Obra
 
 @admin.register(Empresa)
 class EmpresaAdmin(admin.ModelAdmin):
-    list_display = ('nombre', 'codigo', 'activa')
+    list_display = ('nombre', 'codigo', 'activa', 'muestra_utilidad')
     search_fields = ('nombre', 'codigo')
 
 
