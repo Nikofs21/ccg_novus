@@ -5,9 +5,11 @@
   {% for k, t, v in columnas %}.ccg-cuentas:not(.ver-{{ k }}) [data-col="{{ k }}"]{display:none}{% endfor %}
 </style>{% endblock %}
 {% block contenido %}
-<div class="ccg-titulo">{{ obra.nombre }}</div>
-<div class="ccg-subtitulo">Cuentas de costo · {{ obra.empresa.nombre }} · {{ obra.codigo }} · montos en MM$</div>
-{% include "partials/_carga.html" %}
+<div class="ccg-encabezado">
+  <div><div class="ccg-titulo">{{ obra.nombre }}</div>
+    <div class="ccg-subtitulo">Cuentas de costo · {{ obra.empresa.nombre }} · {{ obra.codigo }} · montos en MM$</div></div>
+  {% include "partials/_carga.html" %}
+</div>
 {% if not f %}
   <div class="empty-hint">Esta obra todavía no tiene una carga publicada.</div>
 {% else %}
@@ -32,15 +34,15 @@
 </form>
 <p class="ccg-muted ccg-small ccg-conteo"><button type="button" class="ficha-link" id="abrir-todo">Abrir todo</button> · <button type="button" class="ficha-link" id="cerrar-todo">Cerrar todo</button> · {{ n_filas }} cuenta{{ n_filas|pluralize }}{% if q or fam or alerta %} · <a href="?{% if request.GET.carga %}carga={{ request.GET.carga }}{% endif %}">quitar filtros</a>{% endif %}</p>
 
-<div class="ccg-tw"><table class="ccg-t ccg-cuentas" id="tabla-cuentas">
-    <thead><tr><th class="l">Cuenta</th><th class="l">Nombre</th>
+<div class="ccg-tw ccg-tw-alto" id="tw-cuentas"><table class="ccg-t ccg-cuentas" id="tabla-cuentas">
+    <thead><tr><th class="l fijo">Cuenta</th><th class="l fijo fijo2">Nombre</th>
       {% for k, t, v in columnas %}<th data-col="{{ k }}"{% if k == 'cf' %} title="Factor de costo: proyección / (presupuesto + adicionales)"{% elif k == 'fr' %} title="Factor de rendimiento: gastado / ganado. En rojo si supera el CF"{% elif k == 'fd' %} title="Factor de desviación: FR / CF. En rojo si supera 1"{% endif %}>{{ t }}</th>{% endfor %}</tr></thead>
     {% for g in grupos %}
     <tbody class="grupo{% if not q and not fam and not alerta %} cerrado{% endif %}">
-      <tr class="fam" tabindex="0" aria-expanded="{% if q or fam or alerta %}true{% else %}false{% endif %}"><td class="l" colspan="2"><i class="ti ti-chevron-right fam-flecha"></i> {{ g.familia }} <span class="ccg-muted fam-n">{{ g.filas|length }}</span></td>
+      <tr class="fam" tabindex="0" aria-expanded="{% if q or fam or alerta %}true{% else %}false{% endif %}"><td class="l fijo" colspan="2"><i class="ti ti-chevron-right fam-flecha"></i> {{ g.familia }} <span class="ccg-muted fam-n">{{ g.filas|length }}</span></td>
         {% for k, t, v in columnas %}<td data-col="{{ k }}"{% if k in g.factores.rojo %} class="neg"{% endif %}>{% if k == 'delta' %}{{ g.sub|get:k|mm_signo }}{% elif k in factores %}{{ g.factores|get:k|factor }}{% else %}{{ g.sub|get:k|mm }}{% endif %}</td>{% endfor %}</tr>
       {% for x in g.filas %}
-        <tr class="click {% if 'neg' in x.alertas %}alerta{% endif %}" data-href="{% url 'ficha' obra.pk x.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}"><td class="l ccg-mono"><a href="{% url 'ficha' obra.pk x.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}">{{ x.cc }}</a></td><td class="l">{{ x.nombre }}</td>
+        <tr class="click {% if 'neg' in x.alertas %}alerta{% endif %}" data-href="{% url 'ficha' obra.pk x.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}"><td class="l ccg-mono fijo"><a href="{% url 'ficha' obra.pk x.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}">{{ x.cc }}</a></td><td class="l fijo fijo2">{{ x.nombre }}</td>
           {% for k, t, v in columnas %}
             {% if k == 'delta' %}<td data-col="delta" class="{{ x.delta|clase_delta }}">{% if x.delta is not None %}{{ x.delta|mm_signo }}{% else %}—{% endif %}</td>
             {% elif k == 'dinero_para_comprar' %}<td data-col="{{ k }}" class="{% if 'neg' in x.alertas %}neg b{% endif %}">{{ x.valores|get:k|mm }}</td>
@@ -59,6 +61,19 @@
 {% block extra_js %}<script>
 (function(){
   var t = document.getElementById('tabla-cuentas'); if (!t) return;
+  // la tabla ocupa el alto que queda en la pantalla (encabezados fijos arriba, barra horizontal siempre a la vista) y la
+  // columna Nombre queda fija justo después de Cuenta
+  var tw = document.getElementById('tw-cuentas'), cuerpo = document.querySelector('.home-body'), c1 = t.querySelector('th.fijo');
+  function medir() {
+    t.style.setProperty('--c1', c1.offsetWidth + 'px');
+    if (window.innerWidth < 900) { tw.style.maxHeight = ''; return; }
+    var arriba = tw.getBoundingClientRect().top + (cuerpo ? cuerpo.scrollTop : 0);
+    var abajo = cuerpo ? parseFloat(getComputedStyle(cuerpo).paddingBottom) || 0 : 0;
+    tw.style.maxHeight = Math.max(320, window.innerHeight - arriba - abajo - 4) + 'px';
+  }
+  medir();
+  window.addEventListener('resize', medir);
+  if (window.ResizeObserver) new ResizeObserver(medir).observe(c1);
   // familias colapsables: al entrar parten cerradas (abiertas si hay un filtro); clic o Enter en la fila de la familia
   function abrir(tb, si){ tb.classList.toggle('cerrado', !si); var f = tb.querySelector('tr.fam'); if (f) f.setAttribute('aria-expanded', si); }
   function todas(si){ t.querySelectorAll('tbody.grupo').forEach(function(tb){ abrir(tb, si); }); }

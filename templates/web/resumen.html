@@ -2,9 +2,11 @@
 {% load ccg %}
 {% block titulo %}Resumen · {{ obra.nombre }}{% endblock %}
 {% block contenido %}
-<div class="ccg-titulo">{{ obra.nombre }}</div>
-<div class="ccg-subtitulo">Resumen de obra · {{ obra.empresa.nombre }} · {{ obra.codigo }}{% if obra.fecha_termino_estimada %} · término estimado {{ obra.fecha_termino_estimada|date:"m-Y" }}{% endif %} · montos en MM$</div>
-{% include "partials/_carga.html" %}
+<div class="ccg-encabezado">
+  <div><div class="ccg-titulo">{{ obra.nombre }}</div>
+    <div class="ccg-subtitulo">Resumen de obra · {{ obra.empresa.nombre }} · {{ obra.codigo }}{% if obra.fecha_termino_estimada %} · término estimado {{ obra.fecha_termino_estimada|date:"m-Y" }}{% endif %} · montos en MM$</div></div>
+  {% include "partials/_carga.html" %}
+</div>
 {% if not f %}
   <div class="empty-hint">Esta obra todavía no tiene una carga publicada.</div>
 {% else %}

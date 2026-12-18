@@ -195,11 +195,11 @@
 .ficha-lineas input { font: inherit; width: 100%; border: 1px solid transparent; border-radius: 6px; padding: 5px 6px; background: transparent; color: var(--ink); }
 .ficha-lineas input:hover:not([readonly]) { border-color: var(--card-border); }
 .ficha-lineas input:focus { outline: none; border-color: var(--login-blue); background: #fff; }
-.ficha-lineas input.n { text-align: right; font-variant-numeric: tabular-nums; min-width: 90px; }
-.ficha-lineas td:first-child { min-width: 240px; }
+.ficha-lineas input.n { text-align: right; font-variant-numeric: tabular-nums; min-width: 0; }
+.ficha-lineas td:first-child { min-width: 140px; }
 .ficha-lineas td.un { width: 64px; }
 .ficha-lineas td.un input { min-width: 44px; }
-.ficha-lineas td.num { width: 140px; }
+.ficha-lineas td.num { width: 112px; }
 .ficha-lineas td.num.err input, .ficha-monto .num.err input { border-color: var(--ac-danger); background: var(--ac-danger-bg); }
 .ficha-lineas .res, .ficha-monto .res { font-size: 11px; color: var(--muted); text-align: right; padding: 0 7px; min-height: 0; }
 .ficha-lineas td.r { text-align: right; padding-top: 9px; white-space: nowrap; }
@@ -261,9 +261,75 @@
   .ficha-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .ficha-hist { grid-template-columns: 1fr 1fr; }
 }
-@media (min-width: 1100px) {
-  .ficha-grid { grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); }
+@media (min-width: 1250px) {
+  .ficha-grid { grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); }
   .ficha-partidas { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
 }
 /* acciones del panel de partidas: traspasar a la hojita e insumos (acordado 2026-12-16) */
 .ficha-partidas-acc { display: inline-flex; align-items: center; gap: 10px; }
+
+
+/* ---------------------------------------------------------------- Distribución de espacios (acordado 2026-12-18)
+   En notebook las cuentas y la hojita partían bajo la mitad de la pantalla. Título y carga en una línea, filtros en una
+   fila, tarjetas más bajas y encabezados de tabla fijos. */
+.ccg-encabezado { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px 24px; flex-wrap: wrap; margin-bottom: 14px; }
+.ccg-encabezado > div:first-child { min-width: 0; }
+.ccg-encabezado .ccg-subtitulo, .ccg-encabezado .ccg-carga { margin-bottom: 0; }
+.ccg-encabezado .ccg-carga { padding: 8px 14px; }
+.ficha-encabezado { padding-top: 14px; }
+.ficha-encabezado .ficha-nav { margin: 0 0 2px; }
+.ficha-encabezado .ccg-titulo { margin-top: 2px; }
+.ficha-encabezado-der { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.ficha-pasos { display: flex; gap: 6px; }
+
+/* filtros de cuentas en una sola fila (el select de Hugin trae width: 100%) */
+.ccg-filtros input[type="search"] { flex: 0 1 280px; width: auto; }
+.ccg-filtros select { width: auto; flex: 0 1 auto; max-width: 260px; }
+
+/* cuentas: la tabla ocupa el alto que queda en la pantalla y se desplaza por dentro, con los encabezados y las
+   columnas Cuenta y Nombre fijos (el alto exacto lo pone el JS de cuentas.html) */
+.ccg-tw-alto { overflow: auto; }
+.ccg-cuentas thead th { z-index: 2; }
+.ccg-cuentas .fijo { position: sticky; left: 0; z-index: 1; background: #fff; }
+.ccg-cuentas .fijo2 { left: var(--c1, 90px); box-shadow: inset -1px 0 0 var(--card-border); }
+.ccg-cuentas td.fijo2 { min-width: 180px; max-width: 280px; }
+.ccg-cuentas thead th.fijo { z-index: 3; background: #f1f3f6; }
+.ccg-cuentas tr.fam td.fijo { background: var(--fondo-fila, #dfe3ea); box-shadow: inset -1px 0 0 var(--card-border); }
+.ccg-cuentas tr.fam:hover td.fijo { background: #d3d8e1; }
+.ccg-cuentas tr.click:hover td.fijo { background: #eef2ff; }
+.ccg-cuentas tr.alerta td.fijo:first-child { box-shadow: inset 3px 0 0 var(--ac-danger); }
+
+/* hojita: el encabezado de las líneas queda fijo arriba al bajar por la página */
+.ficha-lineas thead th { z-index: 2; }
+
+@media (min-width: 900px) {
+  .ccg-titulo { font-size: 28px; margin: 14px 0 2px; }
+  .ccg-encabezado { margin-bottom: 16px; }
+  /* indicadores del resumen en una fila, más bajos */
+  .ccg-stats { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .ccg-stats .stat-card { padding: 16px 18px 14px; border-radius: 16px; }
+  .ccg-stats .stat-card .num { font-size: min(28px, 2vw); margin-bottom: 6px; }
+  .ccg-stats .stat-card .label { font-size: 14px; }
+  .ccg-stats .stat-card .stat-sub { font-size: 12.5px; }
+  /* tarjetas de la ficha más bajas */
+  .ficha-kpis { gap: 10px; margin-bottom: 12px; }
+  .ficha-kpis .stat-card { padding: 12px 14px 10px; border-radius: 14px; }
+  .ficha-kpis .stat-card .dot { top: 10px; right: 10px; }
+  .ficha-kpis .stat-card .num { font-size: min(20px, 1.3vw); margin-bottom: 4px; }
+  .ficha-kpis .stat-card .label { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ficha-kpis .stat-card .stat-sub { font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ficha-factores .num b { font-size: min(17px, 1.15vw); }
+  .ficha-kpis .stat-card.hi .stat-sub { white-space: normal; }
+}
+@media (min-width: 1100px) {
+  /* todas las tarjetas del resumen en una fila */
+  .ccg-stats { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .ccg-stats .stat-card .num { font-size: min(28px, 1.8vw); }
+}
+@media (min-width: 1250px) {
+  /* sin recorte horizontal en la hojita, para que el encabezado pueda quedar fijo respecto de la página (las columnas
+     de la hojita caben desde este ancho; más angosto, la hojita va a todo el ancho y las partidas debajo) */
+  .ficha-hojita, .ficha-hojita .ccg-tw { overflow: visible; }
+  /* partidas (recuadro con desplazamiento propio): el encabezado queda pegado al borde, sin el margen interior encima */
+  .ficha-partidas .ficha-pt thead th { top: -14px; z-index: 2; }
+}

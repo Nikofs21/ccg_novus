@@ -2,16 +2,20 @@
 {% load ccg static %}
 {% block titulo %}{{ cuenta.cc }} · {{ obra.nombre }}{% endblock %}
 {% block contenido %}
-<div class="ficha-nav">
-  <a href="{% url 'cuentas' obra.pk %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}"><i class="ti ti-arrow-left"></i> Cuentas{% if fila %} · {{ fila.familia }}{% endif %}</a>
-  <span>
-    {% if anterior %}<a class="ficha-btn" href="{% url 'ficha' obra.pk anterior.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}" title="{{ anterior.cc }} {{ anterior.nombre }}" data-nav><i class="ti ti-chevron-left"></i> Anterior</a>{% endif %}
-    {% if siguiente %}<a class="ficha-btn" href="{% url 'ficha' obra.pk siguiente.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}" title="{{ siguiente.cc }} {{ siguiente.nombre }}" data-nav>Siguiente <i class="ti ti-chevron-right"></i></a>{% endif %}
-  </span>
+<div class="ccg-encabezado ficha-encabezado">
+  <div>
+    <div class="ficha-nav"><a href="{% url 'cuentas' obra.pk %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}"><i class="ti ti-arrow-left"></i> Cuentas{% if fila %} · {{ fila.familia }}{% endif %}</a></div>
+    <div class="ccg-titulo">{{ cuenta.nombre }}</div>
+    <div class="ccg-subtitulo"><span class="ccg-mono">{{ cuenta.cc }}</span> · {{ obra.nombre }} · {{ obra.codigo }} · montos en pesos</div>
+  </div>
+  <div class="ficha-encabezado-der">
+    {% include "partials/_carga.html" %}
+    <span class="ficha-pasos">
+      {% if anterior %}<a class="ficha-btn" href="{% url 'ficha' obra.pk anterior.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}" title="{{ anterior.cc }} {{ anterior.nombre }}" data-nav><i class="ti ti-chevron-left"></i> Anterior</a>{% endif %}
+      {% if siguiente %}<a class="ficha-btn" href="{% url 'ficha' obra.pk siguiente.cc %}{% if request.GET.carga %}?carga={{ request.GET.carga }}{% endif %}" title="{{ siguiente.cc }} {{ siguiente.nombre }}" data-nav>Siguiente <i class="ti ti-chevron-right"></i></a>{% endif %}
+    </span>
+  </div>
 </div>
-<div class="ccg-titulo">{{ cuenta.nombre }}</div>
-<div class="ccg-subtitulo"><span class="ccg-mono">{{ cuenta.cc }}</span> · {{ obra.nombre }} · {{ obra.codigo }} · montos en pesos</div>
-{% include "partials/_carga.html" %}
 {% for m in messages %}<div class="ficha-msg {{ m.tags }}">{{ m }}</div>{% endfor %}
 
 {% if not f %}
@@ -19,20 +23,20 @@
 {% else %}
 <div class="ficha-kpis" id="kpis">
   <div class="stat-card"><div class="num" data-ind="venta">{{ venta|pesos }}</div><div class="label">Ppto + reaj + adic</div>
-    <div class="stat-sub">venta de la cuenta</div></div>
+    <div class="stat-sub" title="venta de la cuenta">venta de la cuenta</div></div>
   <div class="stat-card"><div class="num" data-ind="gastado">{{ v.gastado|pesos }}</div><div class="label">Gastado</div>
-    <div class="stat-sub">al mes cerrado, menos stock</div></div>
+    <div class="stat-sub" title="al mes cerrado, menos stock">al mes cerrado, menos stock</div></div>
   <div class="stat-card"><div class="num" data-ind="comprometido">{{ v.comprometido|pesos }}</div><div class="label">Comprometido</div>
-    <div class="stat-sub">ejecutado + SC + OC</div></div>
+    <div class="stat-sub" title="ejecutado + SC + OC">ejecutado + SC + OC</div></div>
   <div class="stat-card hi"><div class="num" id="k-proy" data-ind="proyeccion">{{ v.proyeccion|pesos }}</div><div class="label">Proyección</div>
     <div class="stat-sub"><span id="k-vs-ppto"></span>{% if proy_cierre is not None %} · <span id="k-vs-cierre"></span> vs cierre{% endif %}</div></div>
   <div class="stat-card"><div class="num" id="k-dpc" data-ind="dinero_para_comprar">{{ v.dinero_para_comprar|pesos }}</div><div class="label">Dinero para comprar</div>
-    <div class="stat-sub">proyección − comprometido</div></div>
+    <div class="stat-sub" title="proyección − comprometido">proyección − comprometido</div></div>
   {% if fila %}<div class="stat-card ficha-factores" id="factores" data-base="{{ v.presupuesto|suma:v.adicionales|stringformat:'.6f' }}" data-fr="{% if fila.factores.fr is not None %}{{ fila.factores.fr|stringformat:'.10f' }}{% endif %}">
     <div class="num"><span title="Factor de costo: proyección / (presupuesto + adicionales)">CF <b id="f-cf">{{ fila.factores.cf|factor }}</b></span>
       <span title="Factor de rendimiento: gastado / ganado. En rojo si supera el CF" id="f-fr-c" class="{% if 'fr' in fila.factores.rojo %}neg{% endif %}">FR <b id="f-fr">{{ fila.factores.fr|factor }}</b></span>
       <span title="Factor de desviación: FR / CF. En rojo si supera 1" id="f-fd-c" class="{% if 'fd' in fila.factores.rojo %}neg{% endif %}">FD <b id="f-fd">{{ fila.factores.fd|factor }}</b></span></div>
-    <div class="label">Factores</div><div class="stat-sub">costo · rendimiento · desviación</div></div>{% endif %}
+    <div class="label">Factores</div><div class="stat-sub" title="costo · rendimiento · desviación">costo · rendimiento · desviación</div></div>{% endif %}
 </div>
 
 <div class="ficha-grid">
