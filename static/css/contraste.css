@@ -39,6 +39,10 @@ body, .home-screen, .home-view { background: var(--fondo); }
 .ficha-barra { background: var(--linea); }
 .ficha-lineas input { border-color: #eceef2; }
 
+/* rojo y verde en celdas de tabla: deben ganarle al color de .ccg-t td y de las filas de familia */
+.ccg-t td.neg, .ccg-t tr.fam td.neg { color: var(--ac-danger); }
+.ccg-t td.pos, .ccg-t tr.fam td.pos { color: #16a34a; }
+
 /* gráficos */
 .g-grid { stroke: #d5d9e0; }
 .g-eje { fill: var(--muted); }
