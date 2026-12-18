@@ -68,6 +68,14 @@
 .ccg-leyenda .sw.ganado { background: var(--login-blue); margin-left: 0; }
 .ccg-leyenda .sw.gastado { background: #b9c6fd; }
 #gangas.modo-mes .solo-acum, #gangas.modo-acum .solo-mes { display: none; }
+/* ventana de confirmación propia (static/js/confirmar.js), sobre .ac-overlay / .ac-sheet de Hugin */
+.ccg-confirmar .ac-sheet { max-width: 460px; }
+.ccg-confirmar .ac-sheet-title { font-family: var(--font-brand); font-weight: 600; color: var(--ink); }
+.ccg-confirmar .ac-sheet-body { gap: 10px; }
+.ccg-confirmar .ac-sheet-body p { margin: 0; white-space: pre-line; font-size: 14px; line-height: 1.55; color: var(--ink-soft); }
+.ccg-confirmar .ac-sheet-footer { justify-content: flex-end; }
+.ccg-confirmar .ac-sheet-confirm { flex: 0 0 auto; padding: 0 22px; min-width: 120px; }
+.ccg-confirmar .ac-sheet-confirm:focus-visible, .ccg-confirmar .ac-sheet-cancel:focus-visible { outline: 2px solid var(--login-blue); outline-offset: 2px; }
 /* seguimiento de utilidades y GAN-GAS: una línea por indicador */
 .g-cero { stroke: #9aa0ad; stroke-width: 1; }
 .g-l { fill: none; stroke-width: 2.2; stroke-linejoin: round; }

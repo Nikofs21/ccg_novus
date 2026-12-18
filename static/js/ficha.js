@@ -288,7 +288,10 @@
   }
   var g = document.getElementById('guardar'); if (g) g.addEventListener('click', guardar);
   var dsc = document.getElementById('descartar');
-  if (dsc) dsc.addEventListener('click', function () { if (confirm('¿Descartar los cambios sin guardar?')) { S = inicial(); pintar(); } });
+  if (dsc) dsc.addEventListener('click', function () {
+    confirmar({ titulo: 'Descartar cambios', texto: 'Se pierden los cambios de la hojita que no se han guardado.', aceptar: 'Descartar', peligro: true })
+      .then(function (si) { if (si) { S = inicial(); pintar(); } });
+  });
   window.addEventListener('beforeunload', function (e) { if (cambiado() && !enviando) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---------------------------------------------------------------- pestañas, partidas y barras
@@ -307,9 +310,13 @@
     var suma = 0; ins.forEach(function (i) { suma += i.cantidad * i.precio_unitario; });
     var ya = S.lineas.some(function (l) { return l.seccion === SEC_PPTO; });
     var antes = total();
-    if (!confirm((ya ? 'La hojita ya tiene una sección "' + SEC_PPTO + '": se agregaría de nuevo.\n\n' : '') +
-                 (ins.length === 1 ? 'Se agrega 1 línea' : 'Se agregan ' + ins.length + ' líneas') + ' del presupuesto por ' + pesos(suma) + '.\nLa proyección pasa de ' + pesos(antes) +
-                 ' a ' + pesos(antes + suma) + '.\n\nNo se guarda nada hasta "Guardar proyección". ¿Continuar?')) return;
+    confirmar({ titulo: 'Traspasar a la hojita', aceptar: 'Traspasar',
+                texto: (ya ? 'La hojita ya tiene una sección "' + SEC_PPTO + '": se agregaría de nuevo.\n\n' : '') +
+                       (ins.length === 1 ? 'Se agrega 1 línea' : 'Se agregan ' + ins.length + ' líneas') + ' del presupuesto por ' + pesos(suma) + '.\nLa proyección pasa de ' + pesos(antes) +
+                       ' a ' + pesos(antes + suma) + '.\n\nNo se guarda nada hasta "Guardar proyección".' })
+      .then(function (si) { if (si) traspasar(ins); });
+  });
+  function traspasar(ins) {
     if (!S.lineas.length && S.monto.valor) {  // con monto directo: el monto pasa a ser una línea, como "Armar hojita"
       S.lineas = [{ id: ++sec, seccion: 'Detalle', descripcion: 'Proyección anterior', unidad: 'gl', origen: '', cant: celda(1, '', CANT),
                     precio: { texto: S.monto.texto, valor: S.monto.valor, formula: S.monto.formula, error: S.monto.error, dec: PESOS } }];
@@ -320,7 +327,7 @@
     });
     pintar();
     document.getElementById('hojita').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
+  }
 
   var vi = document.getElementById('ver-insumos');
   if (vi) vi.addEventListener('change', function () { document.getElementById('partidas').classList.toggle('sin-insumos', !vi.checked); });

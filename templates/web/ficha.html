@@ -195,7 +195,7 @@
         <form method="post" action="{% url 'comentario' obra.pk cuenta.cc %}">{% csrf_token %}<input type="hidden" name="id" value="{{ c.pk }}">
           <textarea name="texto" rows="3">{{ c.texto }}</textarea>
           <button class="ficha-btn" name="accion" value="editar">Guardar</button>
-          <button class="ficha-btn" name="accion" value="borrar" onclick="return confirm('¿Borrar este comentario?')">Borrar</button></form>
+          <button class="ficha-btn" name="accion" value="borrar" data-confirmar="El comentario deja de verse. Novus puede recuperarlo si fue un error." data-titulo="Borrar comentario" data-aceptar="Borrar" data-peligro>Borrar</button></form>
       </details>{% endif %}
     </div>
   {% empty %}<p class="ccg-muted ccg-small">Sin comentarios.</p>{% endfor %}
